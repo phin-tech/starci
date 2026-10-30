@@ -146,7 +146,7 @@ def ci(ctx):
 }
 
 func TestEveryBasicExampleCompilesForEvents(t *testing.T) {
-	files, _ := filepath.Glob(filepath.Join("..", "..", "examples", "basic", "*.star"))
+	files := basicExamples()
 	for _, file := range files {
 		src, err := os.ReadFile(file)
 		if err != nil {

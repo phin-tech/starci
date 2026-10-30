@@ -96,7 +96,7 @@ func TestArgoRefusesWhatAPodCannotKeepTo(t *testing.T) {
 }
 
 func TestEveryBasicExampleCompilesForArgo(t *testing.T) {
-	scripts, _ := filepath.Glob(filepath.Join("..", "..", "examples", "basic", "*.star"))
+	scripts := basicExamples()
 	for _, file := range scripts {
 		src, err := os.ReadFile(file)
 		if err != nil {
@@ -137,7 +137,7 @@ func TestArgoOwnValidatorAcceptsTheExamples(t *testing.T) {
 		}
 	}
 	files := []string{}
-	scripts, _ := filepath.Glob(filepath.Join("..", "..", "examples", "basic", "*.star"))
+	scripts := basicExamples()
 	for _, file := range scripts {
 		src, _ := os.ReadFile(file)
 		out, err := Argo(file, src, Options{InitImage: argoInit, BareImage: "registry.example/bare:1"})

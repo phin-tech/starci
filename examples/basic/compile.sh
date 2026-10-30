@@ -1,7 +1,8 @@
 #!/bin/sh
 # Writes every basic example out for GitHub Actions, CircleCI, Argo and
 # Temporal, into compiled/github/, compiled/circleci/, compiled/argo/ and
-# compiled/temporal/. With --check,
+# compiled/temporal/. The bare versions in bare/ go in a bare/ directory of
+# each. With --check,
 # writes nothing and fails if any of them is not what its script compiles to
 # now. A script one of those cannot carry over (files handed from one step to
 # another, packages, a service's files) is skipped for it.
@@ -25,7 +26,8 @@ init=registry.example/starci-init:latest
 bare=registry.example/starci-bare:latest
 
 status=0
-for script in *.ci.star; do
+for script in *.ci.star bare/*.ci.star; do
+	[ -e "$script" ] || continue
 	name=${script%.ci.star}
 	for target in github circleci; do
 		out=compiled/$target/$name.yml
@@ -35,7 +37,7 @@ for script in *.ci.star; do
 				status=1
 			}
 		else
-			mkdir -p "compiled/$target"
+			mkdir -p "$(dirname "$out")"
 			"$starci" compile --offline --target "$target" --file "$script" >"$out"
 		fi
 	done
@@ -48,8 +50,16 @@ for script in *.ci.star; do
 				status=1
 			}
 		else
-			mkdir -p compiled/argo
+			mkdir -p "$(dirname "$out")"
 			"$starci" compile --offline --target argo --init-image "$init" --bare-image "$bare" --file "$script" >"$out"
+		fi
+	elif [ -e "compiled/argo/$name.yml" ]; then
+		# It was carried over once and is not now.
+		if [ -n "$check" ]; then
+			echo "stale: compiled/argo/$name.yml (the script is refused now)" >&2
+			status=1
+		else
+			rm "compiled/argo/$name.yml"
 		fi
 	fi
 	# A directory, not a file.

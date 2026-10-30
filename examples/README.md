@@ -44,6 +44,16 @@ The three `pi-gamebook` ones run as they are against that repository.
 | [pi-gamebook](basic/pi-gamebook.ci.star) | A real repository's CI. |
 | [pi-gamebook-tools](basic/pi-gamebook-tools.ci.star) | The same, on plain Debian with Bun as a tool. |
 
+### Bare versions
+
+`basic/bare/<name>.ci.star` is the same example with its toolchain brought as a
+tool (see docs/tools.md), pinned by checksum for Linux and macOS, and no
+image: its steps run on the machine itself, and compiled for a CI tool they run
+on the runner with no Docker. The script above it is the image form. Each is
+compiled too, under `basic/compiled/<target>/bare/`. So far:
+[go](basic/go.ci.star) and [diamond](basic/diamond.ci.star), whose pages have a
+bare tab.
+
 ### Compiled
 
 Every basic script is also written out for GitHub Actions (which Forgejo and

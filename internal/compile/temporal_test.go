@@ -93,7 +93,7 @@ def ci(ctx):
 }
 
 func TestEveryBasicExampleCompilesForTemporal(t *testing.T) {
-	scripts, _ := filepath.Glob(filepath.Join("..", "..", "examples", "basic", "*.star"))
+	scripts := basicExamples()
 	for _, file := range scripts {
 		src, err := os.ReadFile(file)
 		if err != nil {

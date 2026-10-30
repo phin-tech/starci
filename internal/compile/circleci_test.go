@@ -107,7 +107,7 @@ def ci(ctx):
 // Every basic example compiles, and where CircleCI's own tool is installed,
 // what it compiles to is a configuration that tool accepts.
 func TestExamplesCompileForCircleCI(t *testing.T) {
-	files, _ := filepath.Glob(filepath.Join("..", "..", "examples", "basic", "*.star"))
+	files := basicExamples()
 	if len(files) == 0 {
 		t.Fatal("no examples found")
 	}

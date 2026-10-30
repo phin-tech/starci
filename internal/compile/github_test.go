@@ -150,7 +150,7 @@ func TestAToolMustExistForTheRunnersArchitecture(t *testing.T) {
 // Every basic example compiles, and where actionlint is installed, what it
 // compiles to is a workflow actionlint accepts.
 func TestExamplesCompile(t *testing.T) {
-	files, _ := filepath.Glob(filepath.Join("..", "..", "examples", "basic", "*.star"))
+	files := basicExamples()
 	if len(files) == 0 {
 		t.Fatal("no examples found")
 	}
@@ -245,4 +245,12 @@ func TestAJobStartsItsServicesAndStopsThem(t *testing.T) {
 	if strings.Contains(compileScript(t, script, Options{}), "ervices") {
 		t.Error("a workflow with no services mentions them")
 	}
+}
+
+// basicExamples are the scripts in examples/basic, and the bare version of
+// each that has one, in examples/basic/bare.
+func basicExamples() []string {
+	files, _ := filepath.Glob(filepath.Join("..", "..", "examples", "basic", "*.star"))
+	bare, _ := filepath.Glob(filepath.Join("..", "..", "examples", "basic", "bare", "*.star"))
+	return append(files, bare...)
 }

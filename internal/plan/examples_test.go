@@ -17,7 +17,10 @@ func exampleFiles(t *testing.T, dir string) []string {
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no examples found in examples/%s (%v)", dir, err)
 	}
-	return files
+	// Each basic example may have a bare version beside it, with its tools
+	// pinned and no image, in bare/.
+	bare, _ := filepath.Glob(filepath.Join("..", "..", "examples", dir, "bare", "*.star"))
+	return append(files, bare...)
 }
 
 var exampleContexts = map[string]Context{

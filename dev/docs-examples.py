@@ -91,6 +91,14 @@ for mode, glob, tail in (("basic", "*.ci.star", ".ci.star"), ("advanced", "*.pip
                 # A pod cannot keep to everything a script can ask for.
                 if at.exists():
                     tabs.append((label, fenced("yaml", at.read_text())))
+            # The same example with its tools pinned and no image, when
+            # there is one: it runs on the machine itself, with no Docker.
+            bare = ex / "basic" / "bare" / f"{name}.ci.star"
+            if bare.exists():
+                tabs.append(("Bare script", fenced("python", bare.read_text())))
+                at = ex / "basic" / "compiled" / "github" / "bare" / f"{name}.yml"
+                if at.exists():
+                    tabs.append(("GitHub Actions, bare", fenced("yaml", at.read_text())))
         body = [f"# {name}", ""]
         # The index's one-liner, and the script's own opening paragraph, unless
         # one says what the other does.
@@ -117,6 +125,8 @@ for mode, glob, tail in (("basic", "*.ci.star", ".ci.star"), ("advanced", "*.pip
         dl = [f"[{script.name}]({script.name})"]
         if mode == "basic":
             dl += [f"[GitHub Actions](compiled/github/{name}.yml)", f"[CircleCI](compiled/circleci/{name}.yml)"]
+            if (ex / "basic" / "bare" / f"{name}.ci.star").exists():
+                dl += [f"[bare script](bare/{name}.ci.star)", f"[GitHub Actions, bare](compiled/github/bare/{name}.yml)"]
             if (ex / "basic" / "compiled" / "argo" / f"{name}.yml").exists():
                 dl.append(f"[Argo](compiled/argo/{name}.yml)")
             # A module, not a file: the plan is the part that is the script's.
