@@ -46,13 +46,23 @@ The three `pi-gamebook` ones run as they are against that repository.
 
 ### Bare versions
 
-`basic/bare/<name>.ci.star` is the same example with its toolchain brought as a
-tool (see docs/tools.md), pinned by checksum for Linux and macOS, and no
-image: its steps run on the machine itself, and compiled for a CI tool they run
-on the runner with no Docker. The script above it is the image form. Each is
-compiled too, under `basic/compiled/<target>/bare/`. So far:
-[go](basic/go.ci.star) and [diamond](basic/diamond.ci.star), whose pages have a
-bare tab.
+`basic/bare/<name>.ci.star` and `advanced/bare/<name>.pipeline.star` are the same
+examples with their toolchains brought as tools (see docs/tools.md), pinned by
+checksum, and no image: the steps run on the machine itself, and compiled for a
+CI tool they run on the runner with no Docker. The script above is the image
+form; each page has a bare tab. Compiled bare versions are under
+`basic/compiled/<target>/bare/`.
+
+What each pins: Node, Go, Bun, Terraform, standalone Python builds (3.11 to
+3.13), uv, shellcheck, hadolint, trivy, gitleaks, actionlint, ruff,
+golangci-lint, goreleaser, jq. Each is pinned for Linux on amd64 and arm64, and
+for macOS too where the publisher's file names allow it; a tool that is Linux
+only says so above it. A Python project installs into a virtual environment in
+its workspace, since a tool's own directory is shared and read-only.
+
+No bare version: `hello` and `placement` (the smallest image steps), `services`
+(Postgres is a container), `wrapping-actions` (it wraps actions that are
+images), and `rust` (the Rust toolchain installs rather than unpacks).
 
 ### Compiled
 

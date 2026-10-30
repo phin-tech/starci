@@ -99,6 +99,10 @@ for mode, glob, tail in (("basic", "*.ci.star", ".ci.star"), ("advanced", "*.pip
                 at = ex / "basic" / "compiled" / "github" / "bare" / f"{name}.yml"
                 if at.exists():
                     tabs.append(("GitHub Actions, bare", fenced("yaml", at.read_text())))
+        if mode == "advanced":
+            bare = ex / "advanced" / "bare" / f"{name}.pipeline.star"
+            if bare.exists():
+                tabs.append(("Bare script", fenced("python", bare.read_text())))
         body = [f"# {name}", ""]
         # The index's one-liner, and the script's own opening paragraph, unless
         # one says what the other does.
@@ -123,6 +127,8 @@ for mode, glob, tail in (("basic", "*.ci.star", ".ci.star"), ("advanced", "*.pip
             body += [f'=== "{label}"', "", indent(content), ""]
         body += ["---", ""]
         dl = [f"[{script.name}]({script.name})"]
+        if mode == "advanced" and (ex / "advanced" / "bare" / f"{name}.pipeline.star").exists():
+            dl.append(f"[bare script](bare/{name}.pipeline.star)")
         if mode == "basic":
             dl += [f"[GitHub Actions](compiled/github/{name}.yml)", f"[CircleCI](compiled/circleci/{name}.yml)"]
             if (ex / "basic" / "bare" / f"{name}.ci.star").exists():

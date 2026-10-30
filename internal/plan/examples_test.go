@@ -304,29 +304,36 @@ func TestAdvancedExamples(t *testing.T) {
 		if c.wantErr != "" {
 			name += " (" + c.wantErr + ")"
 		}
-		t.Run(name, func(t *testing.T) {
-			path := filepath.Join("..", "..", "examples", "advanced", c.file)
-			src, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
+		// The image form, and the bare form beside it where there is one:
+		// they ask for the same steps.
+		for _, form := range []string{"", "bare"} {
+			path := filepath.Join("..", "..", "examples", "advanced", form, c.file)
+			if _, err := os.Stat(path); err != nil && form != "" {
+				continue
 			}
-			if mode, err := Mode(path, src); err != nil || mode != Advanced {
-				t.Fatalf("Mode = %q, %v; want advanced", mode, err)
-			}
-			r := &fakeRunner{outcomes: c.outcomes}
-			_, err = r.drive(func(results []Result) (Decision, error) {
-				return NextInPipeline(context.Background(), path, src, c.ctx, results)
+			t.Run(filepath.Join(form, name), func(t *testing.T) {
+				src, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if mode, err := Mode(path, src); err != nil || mode != Advanced {
+					t.Fatalf("Mode = %q, %v; want advanced", mode, err)
+				}
+				r := &fakeRunner{outcomes: c.outcomes}
+				_, err = r.drive(func(results []Result) (Decision, error) {
+					return NextInPipeline(context.Background(), path, src, c.ctx, results)
+				})
+				if c.wantErr == "" && err != nil {
+					t.Fatalf("pipeline: %v", err)
+				}
+				if c.wantErr != "" && (err == nil || !strings.Contains(err.Error(), c.wantErr)) {
+					t.Fatalf("error = %v, want one containing %q", err, c.wantErr)
+				}
+				if got := r.trace(); got != c.want {
+					t.Errorf("ran  %s\nwant %s", got, c.want)
+				}
 			})
-			if c.wantErr == "" && err != nil {
-				t.Fatalf("pipeline: %v", err)
-			}
-			if c.wantErr != "" && (err == nil || !strings.Contains(err.Error(), c.wantErr)) {
-				t.Fatalf("error = %v, want one containing %q", err, c.wantErr)
-			}
-			if got := r.trace(); got != c.want {
-				t.Errorf("ran  %s\nwant %s", got, c.want)
-			}
-		})
+		}
 	}
 	for _, file := range exampleFiles(t, "advanced") {
 		if !covered[filepath.Base(file)] {
