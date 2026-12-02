@@ -9,7 +9,6 @@ file is for whoever changes the code. `CONTEXT.md` is the glossary, and
 go test ./...          # runs real containers; needs Docker
 go test -short ./...   # without them
 go vet ./... && gofmt -l .
-go vet -tags temporal ./... && go test -tags temporal -short ./...   # with the Temporal engine
 go vet -tags kubernetes ./... && go test -tags kubernetes -short ./...   # with the Kubernetes engine
 ```
 
@@ -22,16 +21,14 @@ starci runs steps on a machine, in an image or bare, and reports what
 happened. It is not tied to an orchestrator, an environment manager or a
 build system, and code that would tie it to one is the wrong shape (see
 `docs/adr/0001-starci-names-no-tool.md`). A step that wants Flox, Nix or
-make runs it as a command. Hatchet was the engine until it was taken out; git
-history has it.
+make runs it as a command. Hatchet was the engine until it was taken out, and
+so was Temporal, as an engine and a compile target; git history has both.
 
 ## Engines
 
 starci decides what a run is. Something else gets its steps onto machines and
-waits for them: an **engine**. There are three: `internal/engine/local`,
-which runs everything on the machine it is on; `internal/engine/temporal`,
-compiled in with `-tags temporal`, whose steps run on a pool of machines
-(`starci machine`); and `internal/engine/kubernetes`, compiled in with
+waits for them: an **engine**. There are two: `internal/engine/local`,
+which runs everything on the machine it is on, and `internal/engine/kubernetes`, compiled in with
 `-tags kubernetes`, where a run is a StarciRun object, a controller
 (`starci controller`) carries it out, and each step is a Job. The seam is
 kept for others (Lambda, DBOS). Keep it that way, and add to it
@@ -97,8 +94,8 @@ an engine yet.
 
 ### Durable engines and replay
 
-Learnt from Hatchet, and expected of any engine that resumes runs (Temporal,
-DBOS). `Next` evaluates an advanced script from the top every time it is
+Learnt from Hatchet, and expected of any engine that resumes runs (the
+Kubernetes engine, DBOS). `Next` evaluates an advanced script from the top every time it is
 asked, answering each step from the results it is handed, so an engine that
 keeps its results resumes a run by asking again. This works because a
 Starlark script asks for the same steps in the same order when given the same
@@ -190,10 +187,10 @@ and like services there is no capability for them
 - The Argo target runs `starci pod prepare` and `starci pod finish` in each
   pod (`step.PreparePod`, `step.FinishPod`), so a pod is given its inputs,
   artifacts and tools by the code a machine uses; pointers travel as the
-  task's `kept` output parameter. The Temporal target hands a step out
-  with its `artifact()` placeholders and the results of the steps it needs
-  that kept something (`given`); `starci step` resolves them with
-  `plan.Resolve`, as `Next` does.
+  task's `kept` output parameter. Something that hands a step out without
+  asking `Next` gives it its `artifact()` placeholders and the results of the
+  steps it needs that kept something (`given`); `starci step` resolves them
+  with `plan.Resolve`, as `Next` does.
 - The GitHub and CircleCI targets write the same as shell (`internal/compile/artifacts.go`):
   a job keeps what it keeps in its record of a pass too, so a skipped job
   still hands it on, and a job handed something is keyed on `kept_hash` of

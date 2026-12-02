@@ -1,17 +1,16 @@
 # Where starci is not running: compiling to a workflow
 
 A basic script can be written out as a GitHub Actions workflow, which Forgejo
-and Gitea Actions read too, as a CircleCI configuration, as an Argo
-WorkflowTemplate, or as a Temporal workflow:
+and Gitea Actions read too, as a CircleCI configuration, or as an Argo
+WorkflowTemplate:
 
 ```sh
 starci compile > .github/workflows/ci.yml
 starci compile --target circleci > .circleci/config.yml
 starci compile --target argo --init-image REGISTRY/init@sha256:... > ci.yaml
-starci compile --target temporal -o ci-workflow
 ```
 
-Argo and Temporal have sections of their own below. For GitHub and CircleCI,
+Argo has a section of its own below. For GitHub and CircleCI,
 each step becomes a job that does what a machine does: checks out only the
 step's inputs, downloads its tools and checks their checksums, builds an image
 with its packages, and runs its command in that container, or on the runner
@@ -152,55 +151,6 @@ policy covers its fetching container too), `packages` (an image cannot be
 built without privilege), a service's `files`, and any
 command containing `{{`, which Argo would read as its own template. Without
 `store`, every step runs every time.
-
-## Or a Temporal workflow
-
-```sh
-starci compile --target temporal -o ci-workflow
-cd ci-workflow && go mod tidy
-```
-
-writes a small Go module: `plan.go` (the plan, asked once for each kind of
-event as for GitHub), `workflow.go` (`StarciRun`, which runs each step as an
-activity once the steps it needs have passed), `activity.go` and a worker in
-`main.go`. The activity does one thing: it runs `starci step` for the step, so
-services, [bare steps](bare.md), tools and passes are what they are everywhere
-else. A worker is a machine with starci and Docker on it.
-
-```sh
-STARCI_QUEUES=starci go run .      # on each machine; connection from TEMPORAL_*
-temporal workflow start --task-queue starci --type StarciRun --workflow-id RUN \
-  --input "$(starci next . </dev/null | jq -c '{context, clone_url}')"
-```
-
-The input is what `starci next` prints the first time: the run's context and
-clone URL. Which steps run is decided from the context, so a schedule is a
-Temporal Schedule that starts the workflow with `event` set to `schedule` and
-`schedule` to its name.
-
-- A step that ran and failed is a result, never retried; steps that need it are
-  skipped. Only a step starci could not run at all (a lost machine, no Docker)
-  is tried again, three times, before it too is a failed result. The run's
-  output is `{ok, results}`.
-- `on` chooses the task queue: a step that asks for `{"gpu": "a100"}` goes to
-  `starci/gpu=a100`, and a worker takes it by listing that in `STARCI_QUEUES`
-  (comma-separated). `prefer` and `avoid` are dropped.
-- The worker runs `starci sweep` as it starts, removing the services a step of
-  a killed worker left running. It goes by the host name, so run one worker to
-  a host.
-- Cancelling the run signals each `starci step`, which takes its containers
-  down.
-- [Artifacts](scripts.md#handing-files-on) carry over. A step travels with its
-  `artifact()` placeholders, and the workflow gives `starci step` the pointers
-  of the steps it needs that kept something (never their output, which would
-  fill the run's history); `starci step` puts the pointers in. The files go
-  through a store the workers share: set `STARCI_STORE` on every worker, unless
-  they share a state directory.
-- Advanced scripts cannot be compiled; something that asks `starci next` can
-  carry them out ([driving](driving.md)).
-- The attempts, the timeouts and the SDK version are starci's choices, written
-  in the files. `--check DIR` compares the directory with what would be
-  written.
 
 ## Or an executable
 

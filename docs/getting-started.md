@@ -31,6 +31,6 @@ Inside another CI tool's job it is the same command: the tool triggers it and
 shows how it went, and starci reads why the run started from the tool's
 environment. See [Compiling](compiling.md#or-run-starci-inside-the-ci-tool).
 
-To have something else carry the run out (a Temporal workflow, a
-Kubernetes controller, a loop in a job), see [Carrying a run out from
+To have something else carry the run out (a Kubernetes
+controller, a workflow engine, a loop in a job), see [Carrying a run out from
 another tool](driving.md).

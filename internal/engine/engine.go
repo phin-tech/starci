@@ -3,8 +3,8 @@
 // starci decides what a run is: which steps, in what order, each given which
 // files. Something else gets those steps onto machines and waits for them.
 // That something is an engine. Running everything on the machine at hand is
-// the one there is; others (Lambda, Temporal, Kubernetes Jobs) would be
-// packages beside it.
+// one; Kubernetes, where each step is a Job, is another, and others (Lambda,
+// DBOS) would be packages beside them.
 //
 // An engine has one thing it must do, Execute. What a run needs that an
 // engine cannot do is not silently dropped: Can says what it can do, and
@@ -17,7 +17,6 @@ import (
 	"strings"
 
 	"git.phin.tech/sam/starci/internal/plan"
-	"git.phin.tech/sam/starci/internal/step"
 )
 
 // Engine carries runs out.
@@ -32,38 +31,11 @@ type Engine interface {
 	Execute(ctx context.Context, r Run) (Result, error)
 }
 
-// Pool is an engine whose steps run on machines that join it, rather than in
-// the process that asked for the run. Serve makes the machine it is called on
-// one of them, taking steps until ctx ends. An engine is asked for it with a
-// type assertion; the local engine is not one.
-type Pool interface {
-	Serve(ctx context.Context, m Machine) error
-}
-
 // Controller is an engine whose runs are carried out by a service that
 // starci itself is: Control is that service, taking the runs handed to the
 // engine until ctx ends. An engine is asked for it with a type assertion.
 type Controller interface {
 	Control(ctx context.Context) error
-}
-
-// Machine is what a machine brings to a pool.
-type Machine struct {
-	// Config is how it runs steps. Its Bare is used for every run unless
-	// Bare below says otherwise.
-	Config step.Config
-	// Bare, if set, decides for each run whether this machine runs its bare
-	// steps: a machine serving many repositories cannot decide once for all
-	// of them (a pull request from a fork, for one).
-	Bare func(plan.Context) bool
-	// Labels are what it offers a step's on, beside its os and arch, which
-	// an engine knows for itself.
-	Labels map[string]string
-	// Slots is how many steps it runs at once.
-	Slots int
-	// Log receives each line a step prints, with the step's number and
-	// name. Optional.
-	Log func(step, line string)
 }
 
 // Run is one run, as an engine is asked to carry it out.

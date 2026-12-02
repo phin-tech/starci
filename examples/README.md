@@ -67,14 +67,13 @@ images), and `rust` (the Rust toolchain installs rather than unpacks).
 ### Compiled
 
 Every basic script is also written out for GitHub Actions (which Forgejo and
-Gitea read too), CircleCI, Argo and Temporal, to see what `starci compile`
+Gitea read too), CircleCI and Argo, to see what `starci compile`
 makes of it. A script one of them cannot carry over (files handed from step to
 step, packages, a service's files) has no file for it:
 
 - `basic/compiled/github/<name>.yml`, from `starci compile`
 - `basic/compiled/circleci/<name>.yml`, from `starci compile --target circleci`
 - `basic/compiled/argo/<name>.yml`, from `starci compile --target argo` (the images it names are placeholders)
-- `basic/compiled/temporal/<name>/`, a Go module from `starci compile --target temporal`
 
 [events](basic/compiled/github/events.yml) is the one to read first for GitHub:
 its jobs carry conditions and the workflow's `on:` is worked out from the

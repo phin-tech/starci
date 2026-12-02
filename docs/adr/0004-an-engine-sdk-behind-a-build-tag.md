@@ -57,3 +57,7 @@ starci.
   and `starci step` (`docs/driving.md`). This remains open to anyone, but it
   gives no `Can()` and no shared engine tests, which are what make an engine
   trustworthy.
+
+Temporal was later taken out, as an engine and as a compile target, to keep starci
+to Kubernetes, Argo and the hosted CI tools. The decision stands for the Kubernetes
+engine, which is behind `-tags kubernetes` for the same reason.

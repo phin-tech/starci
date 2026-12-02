@@ -88,7 +88,7 @@ type stepJob struct {
 	Trace tracing.Carrier `json:"trace,omitzero"`
 	// Given are the results of the steps whose artifacts the step is handed,
 	// by name, for a step that still has artifact() placeholders: one handed
-	// out by something that does not ask next (a compiled Temporal workflow).
+	// out by something that does not ask next, such as a driver of its own.
 	Given map[string]plan.Result `json:"given,omitempty"`
 }
 

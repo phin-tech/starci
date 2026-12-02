@@ -48,14 +48,6 @@ var targets = map[string]target{
 		out, err := compile.Argo(file, src, o)
 		return map[string]string{"": out}, err
 	},
-	"temporal": func(file string, src []byte, o compile.Options) (map[string]string, error) {
-		if mode, err := plan.Mode(file, src); err != nil {
-			return nil, err
-		} else if mode == plan.Advanced {
-			return nil, fmt.Errorf("%s is an advanced script: its steps are only known as it runs, so it cannot be written out as a workflow. Something that asks `starci next` can carry it out (docs/driving.md)", file)
-		}
-		return compile.Temporal(file, src, o)
-	},
 }
 
 // compileCmd writes a basic script out as another CI system's configuration,
@@ -64,13 +56,12 @@ var targets = map[string]target{
 //	starci compile > .github/workflows/ci.yml
 //	starci compile --target circleci > .circleci/config.yml
 //	starci compile --target argo --init-image IMAGE > ci.yaml
-//	starci compile --target temporal -o ci-workflow
 //
 // Forgejo and Gitea Actions read the GitHub file.
 func compileCmd(args []string) error {
 	fs := flag.NewFlagSet("compile", flag.ExitOnError)
 	file := fs.String("file", ".ci.star", "CI script to compile")
-	targetName := fs.String("target", "github", "what to write: github (also read by Forgejo and Gitea), circleci, argo, temporal or binary")
+	targetName := fs.String("target", "github", "what to write: github (also read by Forgejo and Gitea), circleci, argo or binary")
 	runsOn := fs.String("runs-on", "", "the machines to run on: a runner label for github (default ubuntu-latest), a resource class for circleci (default medium)")
 	arch := fs.String("arch", "amd64", "architecture of those machines: amd64 or arm64")
 	defaultBranch := fs.String("default-branch", "main", "the repository's default branch")
@@ -79,7 +70,7 @@ func compileCmd(args []string) error {
 	initImage := fs.String("init-image", "", "with --target argo, the image of the container that puts a step's inputs and tools in place (git, curl, tar, unzip); no default")
 	bareImage := fs.String("bare-image", "", "with --target argo, the image a step without one runs in")
 	name := fs.String("name", "", "with --target argo, the WorkflowTemplate's name (default starci)")
-	output := fs.String("o", "", "with --target binary, where to write the executable; with --target temporal, the directory to write the module into")
+	output := fs.String("o", "", "with --target binary, where to write the executable")
 	freeze := fs.Bool("freeze", false, "with --target binary, evaluate the script now and carry the plan, not the script (basic scripts only)")
 	base := fs.String("base", "", "with --target binary, the starci executable to copy (default: this one); use another to build for another OS or architecture")
 	fs.Parse(args)
@@ -89,7 +80,7 @@ func compileCmd(args []string) error {
 	}
 	build, ok := targets[*targetName]
 	if !ok {
-		return fmt.Errorf("unknown target %q: github, circleci, argo, temporal or binary", *targetName)
+		return fmt.Errorf("unknown target %q: github, circleci, argo or binary", *targetName)
 	}
 
 	src, err := os.ReadFile(*file)
@@ -163,9 +154,6 @@ func compileCmd(args []string) error {
 		}
 	}
 	fmt.Fprintf(os.Stderr, "wrote %d files to %s\n", len(files), *output)
-	if *targetName == "temporal" {
-		fmt.Fprintf(os.Stderr, "run `go mod tidy` there, then `go run .` on each machine (see the head of plan.go)\n")
-	}
 	return nil
 }
 

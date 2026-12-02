@@ -9,7 +9,6 @@
 //	                tools it pins download as pinned; runs nothing
 //	starci next     say what a run does next, given its results so far
 //	starci step     run one step that next asked for, on this machine
-//	starci machine  join an engine's pool of machines, and run its steps
 //	starci controller  carry out an engine's runs, as a service
 package main
 
@@ -42,12 +41,11 @@ import (
 
 const usage = `usage:
   starci plan   [--file .ci.star] [--repo owner/name] [--sha SHA] [--ref REF] [--changed a,b,c]
-  starci run    CHECKOUT [-v] [--engine local|temporal|kubernetes] [--slots N] [--bare[=false]] [--bare-image IMAGE] [--sha SHA] [--file FILE] [--clone-url URL]
-  starci compile [--target github|circleci|argo|temporal|binary] [--init-image IMAGE --bare-image IMAGE --name NAME] [-o FILE|DIR --freeze --base STARCI] [--file .ci.star] [--runs-on NAME] [--arch amd64] [--offline] [--check FILE|DIR]
+  starci run    CHECKOUT [-v] [--engine local|kubernetes] [--slots N] [--bare[=false]] [--bare-image IMAGE] [--sha SHA] [--file FILE] [--clone-url URL]
+  starci compile [--target github|circleci|argo|binary] [--init-image IMAGE --bare-image IMAGE --name NAME] [-o FILE|DIR --freeze --base STARCI] [--file .ci.star] [--runs-on NAME] [--arch amd64] [--offline] [--check FILE|DIR]
   starci validate [--file .ci.star] [--arch amd64,arm64]
   starci next   CHECKOUT [--sha SHA] [--file FILE] [--clone-url URL] < what is done so far
   starci step   [--bare[=false]] [--bare-image IMAGE] < a step next asked for
-  starci machine --engine temporal [-v] [--name NAME] [--label key=value ...] [--slots N] [--bare[=false]] [--bare-image IMAGE]
   starci controller --engine kubernetes [--install]
   starci sweep  [MACHINE]
   starci pod    prepare | finish | run   (in a pod the Argo target or the Kubernetes engine made)`
@@ -90,8 +88,6 @@ func main() {
 		err = stepCmd(os.Args[2:])
 	case "sweep":
 		err = sweepCmd(os.Args[2:])
-	case "machine":
-		err = machineCmd(os.Args[2:])
 	case "controller":
 		err = controllerCmd(os.Args[2:])
 	case "pod":
@@ -154,7 +150,7 @@ func evalFile(file string, c plan.Context) (*plan.Plan, error) {
 
 func runCmd(args []string) error {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
-	engineName := fs.String("engine", os.Getenv("STARCI_ENGINE"), "what carries the run out: local, this machine (the default), or temporal (default: STARCI_ENGINE)")
+	engineName := fs.String("engine", os.Getenv("STARCI_ENGINE"), "what carries the run out: local, this machine (the default), or kubernetes (default: STARCI_ENGINE)")
 	// --local is what running here was asked for with before there was a
 	// choice, and is still accepted.
 	fs.Bool("local", true, "accepted, and means nothing: say --engine instead")
@@ -232,9 +228,7 @@ func runCmd(args []string) error {
 	if err != nil {
 		return err
 	}
-	_, pooled := eng.(engine.Pool)
-	_, controlled := eng.(engine.Controller)
-	if pooled || controlled {
+	if _, controlled := eng.(engine.Controller); controlled {
 		if why := fetchable(run.CloneURL); why != "" {
 			return errors.New(why)
 		}

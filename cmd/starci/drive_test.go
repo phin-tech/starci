@@ -108,8 +108,8 @@ func TestNextAndStepCarryARunOutAndResumeIt(t *testing.T) {
 	}
 }
 
-// A step that still has artifact() placeholders, as a compiled Temporal
-// workflow hands it out, is resolved by starci step from the results it is
+// A step that still has artifact() placeholders, as something that does not
+// ask next hands it out, is resolved by starci step from the results it is
 // given, and fails, saying why, without them.
 func TestStepResolvesWhatItIsHandedFromWhatItIsGiven(t *testing.T) {
 	if testing.Short() {

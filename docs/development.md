@@ -9,42 +9,19 @@ The engine tests run against the local engine with everything else. An engine
 that needs a service to test against runs its tests when asked, with
 `STARCI_TEST_<NAME>=1`.
 
-The Temporal engine is compiled only with `-tags temporal`
+The Kubernetes engine is compiled only with `-tags kubernetes`
 ([decision](adr/0004-an-engine-sdk-behind-a-build-tag.md)), so everything is
 vetted and tested twice, with the tag and without:
 
 ```sh
 go vet ./... && go test -short ./...
-go vet -tags temporal ./... && go test -tags temporal -short ./...
+go vet -tags kubernetes ./... && go test -tags kubernetes -short ./...
 ```
 
 Give gopls the tag, or it treats the engine as dead code: in its settings,
-`"buildFlags": ["-tags=temporal"]`.
+`"buildFlags": ["-tags=kubernetes"]`.
 
-Without a server, the engine's workflow is tested under the SDK's test
-environment, with a stand-in for running a step, and the histories in
-`internal/engine/temporal/testdata` are replayed against it: a change that
-would not replay them would strand runs in flight when a pool is upgraded.
-Against a real server, when `STARCI_TEST_TEMPORAL_SERVER=1`, the shared
-engine tests run, and so do placement between two machines, the refusal of
-artifacts without a shared store, cancellation, and a machine killed partway
-through a step of an advanced script, with another left to finish the run.
-They connect as the SDK's environment says, with machines in the test's own
-process (or the test binary run again, to be killed), each test on task
-queues of its own:
-
-```sh
-STARCI_TEST_TEMPORAL_SERVER=1 TEMPORAL_ADDRESS=host:7233 \
-  go test -tags temporal ./internal/engine/temporal
-```
-
-`STARCI_RECORD_HISTORY=1` as well writes the histories of the replay and
-killed-machine runs to `testdata`, replacing what is there. `temporal server
-start-dev` is enough of a server. On a Mac with a firewall that asks per
-program, such as Little Snitch, allow connections to the server from any
-program: every build of a test binary is a new one.
-
-The Kubernetes engine is compiled only with `-tags kubernetes`. Its tests
+The Kubernetes engine's tests
 need a kind cluster, which `dev/kind.sh` makes: three nodes, one labelled
 `gpu=true`, Floci as the shared store, `/tmp/starci-kind` mounted on every
 node for the repositories the tests make, and `starci:dev` loaded.
@@ -62,18 +39,6 @@ services on one port, which the engine refuses or cannot put in one pod and
 which have tests of their own, and placement between nodes, cancellation,
 and a controller stopped partway through a run and another started. Kueue is
 not in them yet.
-
-The Temporal compile target writes a Go module. Building it against the Temporal
-SDK, and running its workflow under the SDK's test environment with a stand-in
-for `starci step`, needs the network to fetch the SDK, and runs when
-`STARCI_TEST_TEMPORAL=1`:
-
-```sh
-STARCI_TEST_TEMPORAL=1 go test ./internal/compile -run TemporalModule
-```
-
-It does not use a Temporal server or a real step. Nothing yet kills a worker
-partway through a step and checks that another resumes the run.
 
 The Argo compile target writes YAML. Argo's own decoder and validator (a small
 Go program built against Argo's module, which is downloaded) check every

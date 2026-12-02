@@ -2,8 +2,8 @@
 
 `starci run` decides what a run does and carries it out, on the machine it is
 on. The two halves are also commands of their own, so that something else can
-carry a run out: a Temporal workflow, a Hatchet DAG, a Kubernetes controller,
-or a loop in a CI job.
+carry a run out: a workflow engine's DAG, a Kubernetes controller, or a loop
+in a CI job.
 
 - `starci next CHECKOUT` says what to run, given the results so far.
 - `starci step` runs one step on the machine it is on and prints its result.
@@ -54,8 +54,8 @@ stdout, carrying the step's number; add it to the results.
 `trace` is optional, and places the step's spans in a run's trace. So is
 `given`: the results, by step name, of the steps whose artifacts the step is
 handed, for a step that still has `artifact()` placeholders because it was
-not handed out by `next` (a compiled Temporal workflow hands steps out this
-way). `step` puts the real pointers in their place. A step
+not handed out by `next` (a driver that plans every step up front hands steps
+out this way). `step` puts the real pointers in their place. A step
 handed [artifacts](scripts.md#handing-files-on) fetches them from the store,
 so machines that run steps of one run need a shared one (`STARCI_STORE`)
 unless they share a state directory. It exits
@@ -105,6 +105,6 @@ while :; do
 done
 ```
 
-An engine that keeps its own history (Temporal, Hatchet) keeps the results
+An engine that keeps its own history (a workflow engine, a controller) keeps the results
 there instead, runs each step `next` returns as one of its own tasks, and
 can run them at once.

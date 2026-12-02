@@ -1,7 +1,6 @@
 #!/bin/sh
-# Writes every basic example out for GitHub Actions, CircleCI, Argo and
-# Temporal, into compiled/github/, compiled/circleci/, compiled/argo/ and
-# compiled/temporal/. The bare versions in bare/ go in a bare/ directory of
+# Writes every basic example out for GitHub Actions, CircleCI and Argo, into
+# compiled/github/, compiled/circleci/ and compiled/argo/. The bare versions in bare/ go in a bare/ directory of
 # each. With --check,
 # writes nothing and fails if any of them is not what its script compiles to
 # now. A script one of those cannot carry over (files handed from one step to
@@ -61,16 +60,6 @@ for script in *.ci.star bare/*.ci.star; do
 		else
 			rm "compiled/argo/$name.yml"
 		fi
-	fi
-	# A directory, not a file.
-	out=compiled/temporal/$name
-	if [ -n "$check" ]; then
-		"$starci" compile --offline --target temporal --file "$script" --check "$out" >/dev/null || {
-			echo "stale: $out" >&2
-			status=1
-		}
-	else
-		"$starci" compile --offline --target temporal --file "$script" -o "$out" 2>/dev/null
 	fi
 done
 exit $status

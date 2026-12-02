@@ -29,8 +29,8 @@ The documentation is in [`docs/`](docs/index.md), and is built into a site with
 |---|---|
 | [Overview and status](docs/index.md) | What works and what does not. |
 | [Getting started](docs/getting-started.md) | Try it against a checkout. |
-| [Compiling to a workflow](docs/compiling.md) | Write a basic script out for GitHub Actions, CircleCI, Argo or Temporal, or run starci inside one. |
-| [Carrying a run out from another tool](docs/driving.md) | `starci next` and `starci step`, for Temporal, a CI job or a shell loop. |
+| [Compiling to a workflow](docs/compiling.md) | Write a basic script out for GitHub Actions, CircleCI or Argo, or run starci inside one. |
+| [Carrying a run out from another tool](docs/driving.md) | `starci next` and `starci step`, for a controller, a CI job or a shell loop. |
 | [What a script can do](docs/scripts.md) | The language, and basic versus advanced mode. |
 | [Tools and packages](docs/tools.md) | Pinned downloads and system packages for a step. |
 | [Steps without an image](docs/bare.md) | Bare steps, on the machine itself. |

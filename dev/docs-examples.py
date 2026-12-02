@@ -135,9 +135,6 @@ for mode, glob, tail in (("basic", "*.ci.star", ".ci.star"), ("advanced", "*.pip
                 dl += [f"[bare script](bare/{name}.ci.star)", f"[GitHub Actions, bare](compiled/github/bare/{name}.yml)"]
             if (ex / "basic" / "compiled" / "argo" / f"{name}.yml").exists():
                 dl.append(f"[Argo](compiled/argo/{name}.yml)")
-            # A module, not a file: the plan is the part that is the script's.
-            if (ex / "basic" / "compiled" / "temporal" / name / "plan.go").exists():
-                dl.append(f"[Temporal](compiled/temporal/{name}/plan.go)")
         body.append("Download: " + ", ".join(dl))
         if mode == "advanced":
             body += ["", "An advanced script is only known as it runs, so it cannot be compiled."]
