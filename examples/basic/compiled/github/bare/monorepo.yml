@@ -37,7 +37,7 @@ jobs:
       - name: "Tool: node"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/node"
-          curl -fsSL 'https://nodejs.org/dist/v22.23.4/node-v22.23.4-{os}-x64.tar.gz' -o "$RUNNER_TEMP/node.download"
+          curl -fsSL 'https://nodejs.org/dist/v22.23.4/node-v22.23.4-linux-x64.tar.gz' -o "$RUNNER_TEMP/node.download"
           echo "b8492284c76a54baf58d61668dd0e41ee0fc98adabf9503d30f05d08f55b4406  $RUNNER_TEMP/node.download" | sha256sum -c -
           tar -xf "$RUNNER_TEMP/node.download" -C "$RUNNER_TEMP/starci-tools/node"
       - name: "Cache: npm"
@@ -60,7 +60,7 @@ jobs:
             LANG=C.UTF-8 \
             STARCI_WORKSPACE="$PWD" \
             npm_config_cache="$RUNNER_TEMP/starci-cache/npm" \
-            PATH="$RUNNER_TEMP/starci-tools/node/node-v22.23.4-{os}-x64/bin:""$PATH" \
+            PATH="$RUNNER_TEMP/starci-tools/node/node-v22.23.4-linux-x64/bin:""$PATH" \
             /bin/sh -c "$STARCI_RUN"
 
   test-web:
@@ -78,7 +78,7 @@ jobs:
       - name: "Tool: node"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/node"
-          curl -fsSL 'https://nodejs.org/dist/v22.23.4/node-v22.23.4-{os}-x64.tar.gz' -o "$RUNNER_TEMP/node.download"
+          curl -fsSL 'https://nodejs.org/dist/v22.23.4/node-v22.23.4-linux-x64.tar.gz' -o "$RUNNER_TEMP/node.download"
           echo "b8492284c76a54baf58d61668dd0e41ee0fc98adabf9503d30f05d08f55b4406  $RUNNER_TEMP/node.download" | sha256sum -c -
           tar -xf "$RUNNER_TEMP/node.download" -C "$RUNNER_TEMP/starci-tools/node"
       - name: "Cache: npm"
@@ -101,7 +101,7 @@ jobs:
             LANG=C.UTF-8 \
             STARCI_WORKSPACE="$PWD" \
             npm_config_cache="$RUNNER_TEMP/starci-cache/npm" \
-            PATH="$RUNNER_TEMP/starci-tools/node/node-v22.23.4-{os}-x64/bin:""$PATH" \
+            PATH="$RUNNER_TEMP/starci-tools/node/node-v22.23.4-linux-x64/bin:""$PATH" \
             /bin/sh -c "$STARCI_RUN"
 
   test-worker:
@@ -119,7 +119,7 @@ jobs:
       - name: "Tool: node"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/node"
-          curl -fsSL 'https://nodejs.org/dist/v22.23.4/node-v22.23.4-{os}-x64.tar.gz' -o "$RUNNER_TEMP/node.download"
+          curl -fsSL 'https://nodejs.org/dist/v22.23.4/node-v22.23.4-linux-x64.tar.gz' -o "$RUNNER_TEMP/node.download"
           echo "b8492284c76a54baf58d61668dd0e41ee0fc98adabf9503d30f05d08f55b4406  $RUNNER_TEMP/node.download" | sha256sum -c -
           tar -xf "$RUNNER_TEMP/node.download" -C "$RUNNER_TEMP/starci-tools/node"
       - name: "Cache: npm"
@@ -142,5 +142,5 @@ jobs:
             LANG=C.UTF-8 \
             STARCI_WORKSPACE="$PWD" \
             npm_config_cache="$RUNNER_TEMP/starci-cache/npm" \
-            PATH="$RUNNER_TEMP/starci-tools/node/node-v22.23.4-{os}-x64/bin:""$PATH" \
+            PATH="$RUNNER_TEMP/starci-tools/node/node-v22.23.4-linux-x64/bin:""$PATH" \
             /bin/sh -c "$STARCI_RUN"

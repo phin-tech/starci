@@ -25,7 +25,7 @@ jobs:
           name: "Tool: shellcheck"
           command: |
             mkdir -p "$HOME/starci-tools/shellcheck"
-            curl -fsSL 'https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.{os}.x86_64.tar.gz' -o "/tmp/shellcheck.download"
+            curl -fsSL 'https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.gz' -o "/tmp/shellcheck.download"
             echo "b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6  /tmp/shellcheck.download" | sha256sum -c -
             tar -xf "/tmp/shellcheck.download" -C "$HOME/starci-tools/shellcheck"
       - run:

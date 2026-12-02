@@ -40,7 +40,7 @@ jobs:
       - name: "Tool: go"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/go"
-          curl -fsSL 'https://go.dev/dl/go1.26.5.{os}-amd64.tar.gz' -o "$RUNNER_TEMP/go.download"
+          curl -fsSL 'https://go.dev/dl/go1.26.5.linux-amd64.tar.gz' -o "$RUNNER_TEMP/go.download"
           echo "5c2c3b16caefa1d968a94c1daca04a7ca301a496d9b086e17ad77bb81393f053  $RUNNER_TEMP/go.download" | sha256sum -c -
           tar -xf "$RUNNER_TEMP/go.download" -C "$RUNNER_TEMP/starci-tools/go"
       - name: "build"

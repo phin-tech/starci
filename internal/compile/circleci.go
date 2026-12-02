@@ -194,7 +194,7 @@ func circleJob(w *strings.Builder, s plan.Step, ids map[string]string, o Options
 		if name, ok := t.ArchNames[o.Arch]; ok {
 			arch = name
 		}
-		fill := func(v string) string { return strings.ReplaceAll(v, "{arch}", arch) }
+		fill := toolFill(arch)
 		dir := "$HOME/starci-tools/" + t.Name
 		circleRun(w, "Tool: "+t.Name, nil, toolInstall(t, sum, arch, "/tmp/"+t.Name+".download", dir)...)
 		mounts = append(mounts, fmt.Sprintf("-v \"%s:/opt/starci/tools/%s:ro\"", dir, t.Name))

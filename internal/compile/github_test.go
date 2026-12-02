@@ -147,6 +147,37 @@ func TestAToolMustExistForTheRunnersArchitecture(t *testing.T) {
 	}
 }
 
+func TestAToolsOsIsFilledInAsLinuxWhereverItIsCompiled(t *testing.T) {
+	src := `
+golang = tool(
+    "go",
+    url = "https://go.dev/dl/go1.26.5.{os}-{arch}.tar.gz",
+    sha256 = {"amd64": "5c2c3b16caefa1d968a94c1daca04a7ca301a496d9b086e17ad77bb81393f053"},
+    bin = ["go/{os}/bin"],
+)
+
+def ci(ctx):
+    return [step("vet", tools = [golang], run = "go vet ./...")]
+`
+	p, _, err := plan.EvalTracked("ci.star", []byte(src), plan.Context{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	github, err := GitHub(p, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	circle, err := CircleCI(p, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, out := range map[string]string{"github": github, "circleci": circle} {
+		if strings.Contains(out, "{os}") || !strings.Contains(out, "go1.26.5.linux-amd64.tar.gz") || !strings.Contains(out, "go/linux/bin") {
+			t.Errorf("%s left {os} as it was:\n%s", name, out)
+		}
+	}
+}
+
 // Every basic example compiles, and where actionlint is installed, what it
 // compiles to is a workflow actionlint accepts.
 func TestExamplesCompile(t *testing.T) {

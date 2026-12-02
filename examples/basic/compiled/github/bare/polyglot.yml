@@ -56,7 +56,7 @@ jobs:
       - name: "Tool: go"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/go"
-          curl -fsSL 'https://go.dev/dl/go1.26.5.{os}-amd64.tar.gz' -o "$RUNNER_TEMP/go.download"
+          curl -fsSL 'https://go.dev/dl/go1.26.5.linux-amd64.tar.gz' -o "$RUNNER_TEMP/go.download"
           echo "5c2c3b16caefa1d968a94c1daca04a7ca301a496d9b086e17ad77bb81393f053  $RUNNER_TEMP/go.download" | sha256sum -c -
           tar -xf "$RUNNER_TEMP/go.download" -C "$RUNNER_TEMP/starci-tools/go"
       - name: "go"
@@ -82,7 +82,7 @@ jobs:
       - name: "Tool: node"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/node"
-          curl -fsSL 'https://nodejs.org/dist/v22.23.4/node-v22.23.4-{os}-x64.tar.gz' -o "$RUNNER_TEMP/node.download"
+          curl -fsSL 'https://nodejs.org/dist/v22.23.4/node-v22.23.4-linux-x64.tar.gz' -o "$RUNNER_TEMP/node.download"
           echo "b8492284c76a54baf58d61668dd0e41ee0fc98adabf9503d30f05d08f55b4406  $RUNNER_TEMP/node.download" | sha256sum -c -
           tar -xf "$RUNNER_TEMP/node.download" -C "$RUNNER_TEMP/starci-tools/node"
       - name: "typescript"
@@ -97,7 +97,7 @@ jobs:
             TMPDIR="$starci_root/tmp" \
             LANG=C.UTF-8 \
             STARCI_WORKSPACE="$PWD" \
-            PATH="$RUNNER_TEMP/starci-tools/node/node-v22.23.4-{os}-x64/bin:""$PATH" \
+            PATH="$RUNNER_TEMP/starci-tools/node/node-v22.23.4-linux-x64/bin:""$PATH" \
             /bin/sh -c "$STARCI_RUN"
 
   shell:
@@ -108,7 +108,7 @@ jobs:
       - name: "Tool: shellcheck"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/shellcheck"
-          curl -fsSL 'https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.{os}.x86_64.tar.gz' -o "$RUNNER_TEMP/shellcheck.download"
+          curl -fsSL 'https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.gz' -o "$RUNNER_TEMP/shellcheck.download"
           echo "b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6  $RUNNER_TEMP/shellcheck.download" | sha256sum -c -
           tar -xf "$RUNNER_TEMP/shellcheck.download" -C "$RUNNER_TEMP/starci-tools/shellcheck"
       - name: "shell"

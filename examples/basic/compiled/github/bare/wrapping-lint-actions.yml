@@ -37,13 +37,13 @@ jobs:
       - name: "Tool: golangci-lint"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/golangci-lint"
-          curl -fsSL 'https://github.com/golangci/golangci-lint/releases/download/v2.15.0/golangci-lint-2.15.0-{os}-amd64.tar.gz' -o "$RUNNER_TEMP/golangci-lint.download"
+          curl -fsSL 'https://github.com/golangci/golangci-lint/releases/download/v2.15.0/golangci-lint-2.15.0-linux-amd64.tar.gz' -o "$RUNNER_TEMP/golangci-lint.download"
           echo "9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea  $RUNNER_TEMP/golangci-lint.download" | sha256sum -c -
           tar -xf "$RUNNER_TEMP/golangci-lint.download" -C "$RUNNER_TEMP/starci-tools/golangci-lint"
       - name: "Tool: go"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/go"
-          curl -fsSL 'https://go.dev/dl/go1.26.5.{os}-amd64.tar.gz' -o "$RUNNER_TEMP/go.download"
+          curl -fsSL 'https://go.dev/dl/go1.26.5.linux-amd64.tar.gz' -o "$RUNNER_TEMP/go.download"
           echo "5c2c3b16caefa1d968a94c1daca04a7ca301a496d9b086e17ad77bb81393f053  $RUNNER_TEMP/go.download" | sha256sum -c -
           tar -xf "$RUNNER_TEMP/go.download" -C "$RUNNER_TEMP/starci-tools/go"
       - name: "Cache: go-build"
@@ -74,7 +74,7 @@ jobs:
             STARCI_WORKSPACE="$PWD" \
             GOCACHE="$RUNNER_TEMP/starci-cache/go-build" \
             GOLANGCI_LINT_CACHE="$RUNNER_TEMP/starci-cache/golangci-lint" \
-            PATH="$RUNNER_TEMP/starci-tools/golangci-lint/golangci-lint-2.15.0-{os}-amd64:$RUNNER_TEMP/starci-tools/go/go/bin:""$PATH" \
+            PATH="$RUNNER_TEMP/starci-tools/golangci-lint/golangci-lint-2.15.0-linux-amd64:$RUNNER_TEMP/starci-tools/go/go/bin:""$PATH" \
             /bin/sh -c "$STARCI_RUN"
 
   ruff:
@@ -121,7 +121,7 @@ jobs:
       - name: "Tool: shellcheck"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/shellcheck"
-          curl -fsSL 'https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.{os}.x86_64.tar.gz' -o "$RUNNER_TEMP/shellcheck.download"
+          curl -fsSL 'https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.gz' -o "$RUNNER_TEMP/shellcheck.download"
           echo "b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6  $RUNNER_TEMP/shellcheck.download" | sha256sum -c -
           tar -xf "$RUNNER_TEMP/shellcheck.download" -C "$RUNNER_TEMP/starci-tools/shellcheck"
       - name: "shellcheck"
@@ -151,7 +151,7 @@ jobs:
       - name: "Tool: actionlint"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/actionlint"
-          curl -fsSL 'https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_{os}_amd64.tar.gz' -o "$RUNNER_TEMP/actionlint.download"
+          curl -fsSL 'https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz' -o "$RUNNER_TEMP/actionlint.download"
           echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.download" | sha256sum -c -
           tar -xf "$RUNNER_TEMP/actionlint.download" -C "$RUNNER_TEMP/starci-tools/actionlint"
       - name: "actionlint"

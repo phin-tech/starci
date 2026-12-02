@@ -38,7 +38,7 @@ jobs:
       - name: "Tool: bun"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/bun"
-          curl -fsSL 'https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-{os}-x64.zip' -o "$RUNNER_TEMP/bun.download"
+          curl -fsSL 'https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip' -o "$RUNNER_TEMP/bun.download"
           echo "951ee2aee855f08595aeec6225226a298d3fea83a3dcd6465c09cbccdf7e848f  $RUNNER_TEMP/bun.download" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/bun.download" -d "$RUNNER_TEMP/starci-tools/bun"
       - name: "Cache: bun"
@@ -61,7 +61,7 @@ jobs:
             LANG=C.UTF-8 \
             STARCI_WORKSPACE="$PWD" \
             BUN_INSTALL_CACHE_DIR="$RUNNER_TEMP/starci-cache/bun" \
-            PATH="$RUNNER_TEMP/starci-tools/bun/bun-{os}-x64:""$PATH" \
+            PATH="$RUNNER_TEMP/starci-tools/bun/bun-linux-x64:""$PATH" \
             /bin/sh -c "$STARCI_RUN"
 
   test:
@@ -83,7 +83,7 @@ jobs:
       - name: "Tool: bun"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/bun"
-          curl -fsSL 'https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-{os}-x64.zip' -o "$RUNNER_TEMP/bun.download"
+          curl -fsSL 'https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip' -o "$RUNNER_TEMP/bun.download"
           echo "951ee2aee855f08595aeec6225226a298d3fea83a3dcd6465c09cbccdf7e848f  $RUNNER_TEMP/bun.download" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/bun.download" -d "$RUNNER_TEMP/starci-tools/bun"
       - name: "Cache: bun"
@@ -106,5 +106,5 @@ jobs:
             LANG=C.UTF-8 \
             STARCI_WORKSPACE="$PWD" \
             BUN_INSTALL_CACHE_DIR="$RUNNER_TEMP/starci-cache/bun" \
-            PATH="$RUNNER_TEMP/starci-tools/bun/bun-{os}-x64:""$PATH" \
+            PATH="$RUNNER_TEMP/starci-tools/bun/bun-linux-x64:""$PATH" \
             /bin/sh -c "$STARCI_RUN"

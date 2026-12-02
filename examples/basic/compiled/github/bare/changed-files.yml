@@ -64,7 +64,7 @@ jobs:
       - name: "Tool: terraform"
         run: |
           mkdir -p "$RUNNER_TEMP/starci-tools/terraform"
-          curl -fsSL 'https://releases.hashicorp.com/terraform/1.9.8/terraform_1.9.8_{os}_amd64.zip' -o "$RUNNER_TEMP/terraform.download"
+          curl -fsSL 'https://releases.hashicorp.com/terraform/1.9.8/terraform_1.9.8_linux_amd64.zip' -o "$RUNNER_TEMP/terraform.download"
           echo "186e0145f5e5f2eb97cbd785bc78f21bae4ef15119349f6ad4fa535b83b10df8  $RUNNER_TEMP/terraform.download" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/terraform.download" -d "$RUNNER_TEMP/starci-tools/terraform"
       - name: "terraform fmt"

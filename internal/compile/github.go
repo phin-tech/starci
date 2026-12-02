@@ -269,7 +269,7 @@ func job(w *strings.Builder, s plan.Step, ids map[string]string, byName map[stri
 		if name, ok := t.ArchNames[o.Arch]; ok {
 			arch = name
 		}
-		fill := func(v string) string { return strings.ReplaceAll(v, "{arch}", arch) }
+		fill := toolFill(arch)
 		dir := "$RUNNER_TEMP/starci-tools/" + t.Name
 		fmt.Fprintf(w, "      - name: %s\n%s        run: |\n", q("Tool: "+t.Name), skip)
 		for _, l := range toolInstall(t, sum, arch, "$RUNNER_TEMP/"+t.Name+".download", dir) {
