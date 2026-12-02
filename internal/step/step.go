@@ -181,7 +181,7 @@ func Run(ctx context.Context, cfg Config, cloneURL, sha string, s plan.Step, log
 	var tools []installed
 	for _, t := range s.Tools {
 		done := phase(ctx, "install "+t.Name)
-		in, err := install(cfg.StateDir, t, "linux/"+img.arch)
+		in, err := install(cfg.StateDir, t, "linux/"+img.arch, sharedBlobs(cfg))
 		done()
 		if err != nil {
 			return failed("%v", err)

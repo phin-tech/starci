@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"git.phin.tech/sam/starci/internal/plan"
 )
@@ -35,6 +36,13 @@ type Pod struct {
 	// Shared is what the init container leaves the main one: tools, the
 	// key of a pass, whether it passed before, and starci itself.
 	Shared string
+	// Starci puts starci in Shared whatever the step, for a main container
+	// that runs the step with it (RunPod) rather than with a shell script.
+	Starci bool
+	// Output is what the step printed, when whoever finishes it knows: it
+	// is kept with the pass, so that a reused pass hands it back, as a
+	// machine's does.
+	Output string
 }
 
 // Files in Pod.Shared.
@@ -47,6 +55,8 @@ const (
 	PodKept = "kept.json"
 	// PodPath holds the directories of its tools, for PATH.
 	PodPath = "path"
+	// podEarlier holds the pass a step that passed before is answered with.
+	podEarlier = "earlier.json"
 	// PodStarci is starci, for FinishPod to be run from the step's image.
 	PodStarci = "starci"
 )
@@ -58,6 +68,15 @@ func PreparePod(ctx context.Context, cfg Config, p Pod) error {
 	s := p.Step
 	if err := os.MkdirAll(p.Shared, 0o755); err != nil {
 		return err
+	}
+	if p.Starci {
+		self, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		if err := copyExecutable(self, filepath.Join(p.Shared, PodStarci)); err != nil {
+			return err
+		}
 	}
 	moving := len(s.Keep) > 0 || len(s.Artifacts) > 0
 	if moving && cfg.Shared == nil {
@@ -93,6 +112,11 @@ func PreparePod(ctx context.Context, cfg Config, p Pod) error {
 			if err := writePointers(filepath.Join(p.Shared, PodKept), earlier.Artifacts); err != nil {
 				return err
 			}
+			if data, err := json.Marshal(earlier); err == nil {
+				if err := os.WriteFile(filepath.Join(p.Shared, podEarlier), data, 0o644); err != nil {
+					return err
+				}
+			}
 			if err := os.WriteFile(filepath.Join(p.Shared, PodHit), nil, 0o644); err != nil {
 				return err
 			}
@@ -110,7 +134,7 @@ func PreparePod(ctx context.Context, cfg Config, p Pod) error {
 	}
 	var dirs []string
 	for _, t := range s.Tools {
-		in, err := install(cfg.StateDir, t, "linux/"+p.Arch)
+		in, err := install(cfg.StateDir, t, "linux/"+p.Arch, sharedBlobs(cfg))
 		if err != nil {
 			return err
 		}
@@ -121,7 +145,7 @@ func PreparePod(ctx context.Context, cfg Config, p Pod) error {
 	if err := os.WriteFile(filepath.Join(p.Shared, PodPath), []byte(strings.Join(dirs, ":")), 0o644); err != nil {
 		return err
 	}
-	if moving || s.Cache {
+	if (moving || s.Cache) && !p.Starci {
 		self, err := os.Executable()
 		if err != nil {
 			return err
@@ -157,7 +181,7 @@ func FinishPod(ctx context.Context, cfg Config, p Pod, out string, log func(stri
 		return err
 	}
 	if key, err := os.ReadFile(filepath.Join(p.Shared, podKeyFile)); err == nil && len(key) > 0 {
-		r := plan.Result{Name: s.Name, Status: "passed", Machine: cfg.Machine, Artifacts: kept}
+		r := plan.Result{Name: s.Name, Status: "passed", Machine: cfg.Machine, Output: p.Output, Artifacts: kept}
 		if err := cfg.Results().Put(ctx, string(key), r); err != nil {
 			log("could not record the pass, so the step will run again next time: " + err.Error())
 		}
@@ -199,3 +223,103 @@ func copyExecutable(from, to string) error {
 	}
 	return out.Close()
 }
+
+// RunPod runs a prepared step in its own container, in place of the shell
+// script the Argo target writes: what PreparePod left in p.Shared says
+// whether it passed before and where its tools are, the command runs in
+// p.Workspace with what it prints going to out, and a step that passed is
+// finished (FinishPod). The result has no output: whoever reads the pod has
+// that. It needs no shell in the image unless the step's command is one.
+func RunPod(ctx context.Context, cfg Config, p Pod, out io.Writer) plan.Result {
+	s := p.Step
+	r := plan.Result{Name: s.Name, Machine: cfg.Machine}
+	if _, err := os.Stat(filepath.Join(p.Shared, PodHit)); err == nil {
+		// Answered with the earlier pass, as a machine answers: what it
+		// printed then is printed again, for whoever reads the pod's log.
+		r.Status, r.Cached = "passed", true
+		if data, err := os.ReadFile(filepath.Join(p.Shared, podEarlier)); err == nil {
+			var earlier plan.Result
+			if json.Unmarshal(data, &earlier) == nil {
+				io.WriteString(out, earlier.Output)
+				if earlier.Machine != "" {
+					r.Machine = earlier.Machine
+				}
+			}
+		}
+		if data, err := os.ReadFile(filepath.Join(p.Shared, PodKept)); err == nil {
+			var kept map[string]plan.Pointer
+			if json.Unmarshal(data, &kept) == nil && len(kept) > 0 {
+				r.Artifacts = kept
+			}
+		}
+		return r
+	}
+	if tools, err := os.ReadFile(filepath.Join(p.Shared, PodPath)); err == nil && len(tools) > 0 {
+		os.Setenv("PATH", string(tools)+":"+os.Getenv("PATH"))
+	}
+	var cmd *exec.Cmd
+	if len(s.Argv) > 0 {
+		cmd = exec.CommandContext(ctx, s.Argv[0], s.Argv[1:]...)
+	} else {
+		cmd = exec.CommandContext(ctx, "sh", "-c", s.Run)
+	}
+	printed := &capped{max: 1 << 20}
+	both := io.MultiWriter(out, printed)
+	cmd.Dir, cmd.Stdout, cmd.Stderr = p.Workspace, both, both
+	began := time.Now()
+	err := cmd.Run()
+	r.Seconds = time.Since(began).Seconds()
+	if err != nil {
+		code := -1
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			code = exit.ExitCode()
+		}
+		r.Status, r.Detail = "failed", fmt.Sprintf("exit code %d after %.1fs", code, r.Seconds)
+		if code == -1 {
+			r.Detail = err.Error()
+		}
+		return r
+	}
+	r.Status = "passed"
+	if s.Cache || len(s.Keep) > 0 {
+		pointers, err := os.CreateTemp("", "starci-kept-*.json")
+		if err != nil {
+			r.Status, r.Detail = "failed", err.Error()
+			return r
+		}
+		pointers.Close()
+		defer os.Remove(pointers.Name())
+		p.Output = printed.String()
+		if err := FinishPod(ctx, cfg, p, pointers.Name(), func(line string) { fmt.Fprintln(out, "starci: "+line) }); err != nil {
+			r.Status, r.Detail = "failed", "it passed, but what it keeps could not be stored: "+err.Error()
+			return r
+		}
+		if data, err := os.ReadFile(pointers.Name()); err == nil {
+			var kept map[string]plan.Pointer
+			if json.Unmarshal(data, &kept) == nil && len(kept) > 0 {
+				r.Artifacts = kept
+			}
+		}
+	}
+	return r
+}
+
+// capped keeps the first max bytes written to it.
+type capped struct {
+	max int
+	buf strings.Builder
+}
+
+func (c *capped) Write(b []byte) (int, error) {
+	if room := c.max - c.buf.Len(); room > 0 {
+		if len(b) > room {
+			c.buf.Write(b[:room])
+		} else {
+			c.buf.Write(b)
+		}
+	}
+	return len(b), nil
+}
+
+func (c *capped) String() string { return c.buf.String() }

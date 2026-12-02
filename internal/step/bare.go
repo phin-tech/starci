@@ -56,7 +56,7 @@ func runBare(ctx context.Context, cfg Config, s plan.Step, co *checkout, root, c
 	var toolIDs [][]string
 	for _, t := range s.Tools {
 		done := phase(ctx, "install "+t.Name)
-		in, err := install(cfg.StateDir, t, platform)
+		in, err := install(cfg.StateDir, t, platform, sharedBlobs(cfg))
 		done()
 		if err != nil {
 			return failed("%v", err)

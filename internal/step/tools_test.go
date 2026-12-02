@@ -5,10 +5,13 @@ import (
 	"archive/zip"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -223,7 +226,7 @@ func TestCheckToolDownloadsEvenWhatIsInstalled(t *testing.T) {
 	data := script("x")
 	srv := serve(t, map[string][]byte{"/tool": data})
 	tool := plan.Tool{Name: "tool", URL: srv.URL + "/tool", SHA256: map[string]string{"amd64": sumOf(data)}, Bin: []string{"."}}
-	if _, err := install(t.TempDir(), tool, "amd64"); err != nil {
+	if _, err := install(t.TempDir(), tool, "amd64", nil); err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {
@@ -273,5 +276,49 @@ func TestCheckToolReportsWhatIsWrong(t *testing.T) {
 				t.Fatalf("err = %v, want one mentioning %q", err, c.want)
 			}
 		})
+	}
+}
+
+// A machine that starts empty takes a tool from the shared store, once
+// another has put it there, and not from its vendor.
+func TestToolsComeFromTheSharedStore(t *testing.T) {
+	data := script("x")
+	srv := serve(t, map[string][]byte{"/tool": data})
+	tool := plan.Tool{Name: "tool", URL: srv.URL + "/tool", SHA256: map[string]string{"amd64": sumOf(data)}, Bin: []string{"."}}
+	shared := FileBlobs{Dir: t.TempDir()}
+	for range 3 { // three machines, each with nothing of its own
+		if _, err := install(t.TempDir(), tool, "amd64", shared); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if hits := srv.hits.Load(); hits != 1 {
+		t.Errorf("downloaded %d times, want once, then from the store", hits)
+	}
+}
+
+// What the store holds under a tool's checksum is checked, and a copy that
+// is not what it says is fetched again from the vendor.
+func TestToolsFromTheStoreAreChecked(t *testing.T) {
+	data := script("x")
+	srv := serve(t, map[string][]byte{"/tool": data})
+	tool := plan.Tool{Name: "tool", URL: srv.URL + "/tool", SHA256: map[string]string{"amd64": sumOf(data)}, Bin: []string{"."}}
+	shared := FileBlobs{Dir: t.TempDir()}
+	sum := sumOf(data)
+	bad := filepath.Join(t.TempDir(), "bad")
+	if err := os.WriteFile(bad, []byte("not the tool"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := shared.PutBlob(context.Background(), sum, bad); err != nil {
+		t.Fatal(err)
+	}
+	in, err := install(t.TempDir(), tool, "amd64", shared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hits := srv.hits.Load(); hits != 1 {
+		t.Errorf("downloaded %d times; a bad copy in the store should be fetched again", hits)
+	}
+	if _, err := os.Stat(filepath.Join(in.dir)); err != nil {
+		t.Errorf("not installed: %v", err)
 	}
 }

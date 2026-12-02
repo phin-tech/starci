@@ -1,0 +1,55 @@
+# A run of a starci script, carried out by the Kubernetes engine's controller
+# (`starci controller --engine kubernetes`). The spec is what the run is; the
+# status is its record: every step's result so far, by number, from which the
+# controller asks what is next.
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: starciruns.starci.phin.tech
+spec:
+  group: starci.phin.tech
+  names:
+    kind: StarciRun
+    listKind: StarciRunList
+    plural: starciruns
+    singular: starcirun
+    shortNames: [srun]
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - {name: Phase, type: string, jsonPath: .status.phase}
+        - {name: Repo, type: string, jsonPath: .spec.context.repo}
+        - {name: SHA, type: string, jsonPath: .spec.context.sha}
+        - {name: Steps, type: integer, jsonPath: .status.finished}
+        - {name: Age, type: date, jsonPath: .metadata.creationTimestamp}
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: [mode, context, cloneURL]
+              properties:
+                mode: {type: string, enum: [basic, advanced]}
+                plan: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                filename: {type: string}
+                source: {type: string}
+                context: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                cloneURL: {type: string}
+                queue: {type: string, description: "the Kueue LocalQueue the run's steps go to, if any"}
+            status:
+              type: object
+              properties:
+                phase: {type: string}
+                done: {type: boolean}
+                ok: {type: boolean}
+                error: {type: string}
+                finished: {type: integer}
+                results:
+                  type: array
+                  items: {type: object, x-kubernetes-preserve-unknown-fields: true}

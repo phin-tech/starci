@@ -44,6 +44,25 @@ start-dev` is enough of a server. On a Mac with a firewall that asks per
 program, such as Little Snitch, allow connections to the server from any
 program: every build of a test binary is a new one.
 
+The Kubernetes engine is compiled only with `-tags kubernetes`. Its tests
+need a kind cluster, which `dev/kind.sh` makes: three nodes, one labelled
+`gpu=true`, Floci as the shared store, `/tmp/starci-kind` mounted on every
+node for the repositories the tests make, and `starci:dev` loaded.
+`dev/kind.sh image` rebuilds and loads the image after a change to what runs
+in a pod (`starci pod`, `internal/step`). With the controller in the test's
+own process:
+
+```sh
+dev/kind.sh
+STARCI_TEST_KUBERNETES=1 go test -tags kubernetes ./internal/engine/kubernetes
+```
+
+They run the shared engine tests but for `network = False` and the two
+services on one port, which the engine refuses or cannot put in one pod and
+which have tests of their own, and placement between nodes, cancellation,
+and a controller stopped partway through a run and another started. Kueue is
+not in them yet.
+
 The Temporal compile target writes a Go module. Building it against the Temporal
 SDK, and running its workflow under the SDK's test environment with a stand-in
 for `starci step`, needs the network to fetch the SDK, and runs when

@@ -6,6 +6,7 @@
 | `internal/step` | Running one step on one machine: fetch, sandbox, container, result cache, the artifacts it keeps and is handed. Knows no engine either. |
 | `internal/engine` | What starci asks of whatever carries a run out: the `Engine` interface. |
 | `internal/engine/local` | The engine that is this machine: it asks `plan` what is next and runs each step with `step`, several at once. |
+| `internal/engine/kubernetes` | The engine where a run is a StarciRun object, carried out by a controller, with each step a Job. Compiled in only with `-tags kubernetes`. |
 | `internal/engine/temporal` | The engine whose steps run on a pool of machines through a Temporal server. Compiled in only with `-tags temporal`. |
 | `internal/engine/enginetest` | What an engine has to get right, as tests every engine is put through. |
 | `internal/compile` | Writing a basic plan out for GitHub Actions, CircleCI, Argo or Temporal, or as an executable. |
@@ -51,8 +52,11 @@ pool's machines takes it (`starci machine --engine temporal`). It is
 durable, and places steps by `on` though not by `prefer` or `avoid` (see
 [the plan](plans/temporal-engine.md)). It is compiled
 in only when asked for (see the
-[decision](adr/0004-an-engine-sdk-behind-a-build-tag.md)). Hatchet was an
-engine until it was taken out (see the
+[decision](adr/0004-an-engine-sdk-behind-a-build-tag.md)). The
+Kubernetes engine keeps a run's record in a StarciRun object's status, so
+it is durable too, and places steps by all of `on`, `prefer` and `avoid`
+(see [its plan](plans/kubernetes-jobs.md)). Hatchet was an engine until it
+was taken out (see the
 [decision](adr/0001-starci-names-no-tool.md)). A new
 engine is a package that implements `Engine` and passes the shared tests,
 which put real containers through basic and advanced runs and hold the engine
@@ -63,8 +67,10 @@ func TestEngine(t *testing.T) { enginetest.Run(t, myEngine) }
 ```
 
 An engine with abilities beyond running a run adds a small interface for
-each, asked for with a type assertion. The one there is, `engine.Pool`, is an
-engine whose steps run on machines that join it: `starci machine` asks for it.
+each, asked for with a type assertion. There are two: `engine.Pool`, an engine
+whose steps run on machines that join it, which `starci machine` asks for;
+and `engine.Controller`, an engine carried out by a service starci itself
+is, which `starci controller` asks for.
 
 ## The store
 

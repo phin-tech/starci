@@ -10,6 +10,7 @@ go test ./...          # runs real containers; needs Docker
 go test -short ./...   # without them
 go vet ./... && gofmt -l .
 go vet -tags temporal ./... && go test -tags temporal -short ./...   # with the Temporal engine
+go vet -tags kubernetes ./... && go test -tags kubernetes -short ./...   # with the Kubernetes engine
 ```
 
 Commits to this repository on git.phin.tech are authored as `bender` and pushed
@@ -27,11 +28,13 @@ history has it.
 ## Engines
 
 starci decides what a run is. Something else gets its steps onto machines and
-waits for them: an **engine**. There are two: `internal/engine/local`, which
-runs everything on the machine it is on, and `internal/engine/temporal`,
+waits for them: an **engine**. There are three: `internal/engine/local`,
+which runs everything on the machine it is on; `internal/engine/temporal`,
 compiled in with `-tags temporal`, whose steps run on a pool of machines
-(`starci machine`). The seam is kept for others (Lambda, DBOS, Kubernetes
-Jobs). Keep it that way, and add to it
+(`starci machine`); and `internal/engine/kubernetes`, compiled in with
+`-tags kubernetes`, where a run is a StarciRun object, a controller
+(`starci controller`) carries it out, and each step is a Job. The seam is
+kept for others (Lambda, DBOS). Keep it that way, and add to it
 only what an engine that exists needs.
 
 ### Where engine code may live
@@ -75,7 +78,10 @@ an engine yet.
    steps it is given (through `step.Run`, or `starci step` on another
    machine), and asks again with their results. `internal/engine/local` is
    the smallest such loop.
-2. Put it through the shared tests: `enginetest.Run(t, eng)`. They use real
+2. Put it through the shared tests: `enginetest.Run(t, eng)`. An engine
+   that refuses what a test asks (the Kubernetes engine and
+   `network = False`) leaves it out with `enginetest.Without`, saying why,
+   and tests its refusal itself. They use real
    containers and cover plan order, skipping after a failure, input
    sandboxing, result reuse, steps without the network, services, bare steps,
    artifacts, advanced scripts, and whether the engine does what `Can()`

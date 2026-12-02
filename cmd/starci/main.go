@@ -10,6 +10,7 @@
 //	starci next     say what a run does next, given its results so far
 //	starci step     run one step that next asked for, on this machine
 //	starci machine  join an engine's pool of machines, and run its steps
+//	starci controller  carry out an engine's runs, as a service
 package main
 
 import (
@@ -41,14 +42,15 @@ import (
 
 const usage = `usage:
   starci plan   [--file .ci.star] [--repo owner/name] [--sha SHA] [--ref REF] [--changed a,b,c]
-  starci run    CHECKOUT [-v] [--engine local|temporal] [--slots N] [--bare[=false]] [--bare-image IMAGE] [--sha SHA] [--file FILE] [--clone-url URL]
+  starci run    CHECKOUT [-v] [--engine local|temporal|kubernetes] [--slots N] [--bare[=false]] [--bare-image IMAGE] [--sha SHA] [--file FILE] [--clone-url URL]
   starci compile [--target github|circleci|argo|temporal|binary] [--init-image IMAGE --bare-image IMAGE --name NAME] [-o FILE|DIR --freeze --base STARCI] [--file .ci.star] [--runs-on NAME] [--arch amd64] [--offline] [--check FILE|DIR]
   starci validate [--file .ci.star] [--arch amd64,arm64]
   starci next   CHECKOUT [--sha SHA] [--file FILE] [--clone-url URL] < what is done so far
   starci step   [--bare[=false]] [--bare-image IMAGE] < a step next asked for
   starci machine --engine temporal [-v] [--name NAME] [--label key=value ...] [--slots N] [--bare[=false]] [--bare-image IMAGE]
+  starci controller --engine kubernetes [--install]
   starci sweep  [MACHINE]
-  starci pod    prepare | finish   (in a pod the Argo target made)`
+  starci pod    prepare | finish | run   (in a pod the Argo target or the Kubernetes engine made)`
 
 func main() {
 	// Before anything else, even a script this executable carries: a
@@ -90,6 +92,8 @@ func main() {
 		err = sweepCmd(os.Args[2:])
 	case "machine":
 		err = machineCmd(os.Args[2:])
+	case "controller":
+		err = controllerCmd(os.Args[2:])
 	case "pod":
 		err = podCmd(os.Args[2:])
 	default:
@@ -228,11 +232,13 @@ func runCmd(args []string) error {
 	if err != nil {
 		return err
 	}
-	if _, pooled := eng.(engine.Pool); pooled {
+	_, pooled := eng.(engine.Pool)
+	_, controlled := eng.(engine.Controller)
+	if pooled || controlled {
 		if why := fetchable(run.CloneURL); why != "" {
 			return errors.New(why)
 		}
-		fmt.Printf("on %s: steps run on the pool's machines, and print there\n", eng.Name())
+		fmt.Printf("on %s: steps run elsewhere, and print there\n", eng.Name())
 	}
 	// Whatever the run asks for that this engine does not do is said now,
 	// not left to be discovered.

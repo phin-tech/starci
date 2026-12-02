@@ -40,6 +40,13 @@ type Pool interface {
 	Serve(ctx context.Context, m Machine) error
 }
 
+// Controller is an engine whose runs are carried out by a service that
+// starci itself is: Control is that service, taking the runs handed to the
+// engine until ctx ends. An engine is asked for it with a type assertion.
+type Controller interface {
+	Control(ctx context.Context) error
+}
+
 // Machine is what a machine brings to a pool.
 type Machine struct {
 	// Config is how it runs steps. Its Bare is used for every run unless

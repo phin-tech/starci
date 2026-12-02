@@ -26,8 +26,21 @@ import (
 
 const image = "alpine:3"
 
+// Option changes which tests Run puts an engine through.
+type Option func(*options)
+
+type options struct{ without map[string]string }
+
+// Without leaves out one test, by its key, saying why. It is for an engine
+// that refuses what the test asks, and says so in each step's result: that
+// refusal is the engine's own to test. The keys are "offline" and
+// "services".
+func Without(key, why string) Option {
+	return func(o *options) { o.without[key] = why }
+}
+
 // Run puts an engine through every test that applies to it.
-func Run(t *testing.T, eng engine.Engine) {
+func Run(t *testing.T, eng engine.Engine, opts ...Option) {
 	t.Helper()
 	if testing.Short() {
 		t.Skip("runs containers; skipped with -short")
@@ -35,18 +48,30 @@ func Run(t *testing.T, eng engine.Engine) {
 	if exec.Command("docker", "info").Run() != nil {
 		t.Skip("docker is not available")
 	}
-	repo := newRepo(t)
+	o := options{without: map[string]string{}}
+	for _, opt := range opts {
+		opt(&o)
+	}
+	r := newRepo(t)
+	run := func(key, name string, test func(*testing.T, engine.Engine, repo)) {
+		t.Run(name, func(t *testing.T) {
+			if why, ok := o.without[key]; ok {
+				t.Skip(why)
+			}
+			test(t, eng, r)
+		})
+	}
 
-	t.Run("a basic plan runs in order and skips what depends on a failure", func(t *testing.T) { basicPlan(t, eng, repo) })
-	t.Run("steps are given the commit and only their inputs", func(t *testing.T) { inputs(t, eng, repo) })
-	t.Run("a step that already passed is not run again", func(t *testing.T) { reuse(t, eng, repo) })
-	t.Run("a step that gave up the network has none", func(t *testing.T) { offline(t, eng, repo) })
-	t.Run("a step reaches the services it asked for, and they end with it", func(t *testing.T) { services(t, eng, repo) })
-	t.Run("a bare step runs on a machine that runs them", func(t *testing.T) { bare(t, eng, repo) })
-	t.Run("a step is handed what another kept, in either kind of script", func(t *testing.T) { artifacts(t, eng, repo) })
-	t.Run("an advanced script acts on what its steps return", func(t *testing.T) { advanced(t, eng, repo) })
-	t.Run("an advanced script that fails says why", func(t *testing.T) { advancedFailure(t, eng, repo) })
-	t.Run("what the engine says it can do, it does", func(t *testing.T) { claims(t, eng, repo) })
+	run("basic", "a basic plan runs in order and skips what depends on a failure", basicPlan)
+	run("inputs", "steps are given the commit and only their inputs", inputs)
+	run("reuse", "a step that already passed is not run again", reuse)
+	run("offline", "a step that gave up the network has none", offline)
+	run("services", "a step reaches the services it asked for, and they end with it", services)
+	run("bare", "a bare step runs on a machine that runs them", bare)
+	run("artifacts", "a step is handed what another kept, in either kind of script", artifacts)
+	run("advanced", "an advanced script acts on what its steps return", advanced)
+	run("advanced-failure", "an advanced script that fails says why", advancedFailure)
+	run("claims", "what the engine says it can do, it does", claims)
 }
 
 type repo struct {

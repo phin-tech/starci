@@ -2,6 +2,7 @@ package step
 
 import (
 	"archive/zip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -117,7 +118,12 @@ func buildFor(t plan.Tool, platform string) (build, bool) {
 // once there, so every step that asks for it can mount the same copy
 // read-only, and a different build of the "same" tool can never be mistaken
 // for it.
-func install(stateDir string, t plan.Tool, platform string) (installed, error) {
+//
+// With a shared store, the download is taken from there if another machine
+// put it there, and put there if not: a machine that starts empty every time
+// (a pod) fetches a tool from the store rather than from its vendor. What
+// comes from the store is checked against the same checksum.
+func install(stateDir string, t plan.Tool, platform string, shared Blobs) (installed, error) {
 	b, ok := buildFor(t, platform)
 	if !ok {
 		return installed{}, fmt.Errorf("tool %q has no build for %s, which is what the step runs on", t.Name, platform)
@@ -137,7 +143,7 @@ func install(stateDir string, t plan.Tool, platform string) (installed, error) {
 	}
 	defer os.RemoveAll(work)
 
-	unpacked, err := download(work, t.Name, b)
+	unpacked, err := download(work, t.Name, b, shared)
 	if err != nil {
 		return installed{}, err
 	}
@@ -154,15 +160,24 @@ func install(stateDir string, t plan.Tool, platform string) (installed, error) {
 
 // download fetches a build into work and unpacks it there, refusing one whose
 // checksum is not the pinned one or which lacks a directory it should have.
-// It returns where the build is unpacked.
-func download(work, name string, b build) (string, error) {
+// It returns where the build is unpacked. With a shared store it looks there
+// first, and keeps there what it had to fetch.
+func download(work, name string, b build, shared Blobs) (string, error) {
 	file := filepath.Join(work, "download")
-	got, err := fetchFile(b.url, file)
-	if err != nil {
-		return "", fmt.Errorf("tool %q: %v", name, err)
-	}
-	if got != b.sum {
-		return "", fmt.Errorf("tool %q: %s has checksum %s, not the %s the script pins it to", name, b.url, got, b.sum)
+	if !fromStore(shared, b.sum, file) {
+		got, err := fetchFile(b.url, file)
+		if err != nil {
+			return "", fmt.Errorf("tool %q: %v", name, err)
+		}
+		if got != b.sum {
+			return "", fmt.Errorf("tool %q: %s has checksum %s, not the %s the script pins it to", name, b.url, got, b.sum)
+		}
+		if shared != nil {
+			ctx, cancel := context.WithTimeout(context.Background(), toolStoreTimeout)
+			// Not keeping it costs the next machine a download, nothing more.
+			_ = shared.PutBlob(ctx, b.sum, file)
+			cancel()
+		}
 	}
 
 	unpacked := filepath.Join(work, "unpacked")
@@ -198,7 +213,7 @@ func CheckTool(t plan.Tool, arch string) error {
 	}
 	defer os.RemoveAll(work)
 
-	unpacked, err := download(work, t.Name, b)
+	unpacked, err := download(work, t.Name, b, nil)
 	if err != nil {
 		return err
 	}
@@ -321,4 +336,37 @@ func toolArgs(tools []installed, basePath string) (args []string, identity [][]s
 		args = append(args, "-e", "PATH="+strings.Join(dirs, ":")+":"+basePath)
 	}
 	return args, identity
+}
+
+// toolStoreTimeout bounds moving a tool's download to or from the store.
+const toolStoreTimeout = 10 * time.Minute
+
+// fromStore puts the blob with this sha256 at file if the store has it and it
+// is what its name says, and reports whether it did.
+func fromStore(shared Blobs, sum, file string) bool {
+	if shared == nil {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), toolStoreTimeout)
+	defer cancel()
+	if shared.GetBlob(ctx, sum, file) != nil {
+		return false
+	}
+	f, err := os.Open(file)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil || hex.EncodeToString(h.Sum(nil)) != sum {
+		os.Remove(file)
+		return false
+	}
+	return true
+}
+
+// sharedBlobs is the store a machine shares with others, as blobs, or nil.
+func sharedBlobs(cfg Config) Blobs {
+	b, _ := cfg.Shared.(Blobs)
+	return b
 }

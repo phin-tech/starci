@@ -1,0 +1,71 @@
+# The Kubernetes engine's controller, in one namespace: an example to adapt.
+# The StarciRun kind itself (crd.yaml) is cluster-wide and is applied once,
+# by someone allowed to.
+#
+# Replace IMAGE with an image of starci built with -tags kubernetes that has
+# git beside it, and NAMESPACE with where runs go. The Secrets it names are
+# optional:
+#
+#   starci-pull  for pulling IMAGE (kubernetes.io/dockerconfigjson)
+#   starci-git   git configuration for fetching private repositories, as
+#                GIT_CONFIG_COUNT, GIT_CONFIG_KEY_0, GIT_CONFIG_VALUE_0, ...
+#   starci-store credentials for STARCI_STORE (AWS_ACCESS_KEY_ID, ...), where
+#                they are not given by EKS Pod Identity
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: starci-controller, namespace: NAMESPACE}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: starci-controller, namespace: NAMESPACE}
+rules:
+  - apiGroups: [starci.phin.tech]
+    resources: [starciruns, starciruns/status]
+    verbs: [get, list, watch, update, patch]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: starci-controller, namespace: NAMESPACE}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: starci-controller}
+subjects: [{kind: ServiceAccount, name: starci-controller, namespace: NAMESPACE}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: starci-controller, namespace: NAMESPACE}
+spec:
+  # More than one may run; each run is reconciled by one at a time.
+  replicas: 1
+  selector: {matchLabels: {app: starci-controller}}
+  template:
+    metadata: {labels: {app: starci-controller}}
+    spec:
+      serviceAccountName: starci-controller
+      enableServiceLinks: false
+      imagePullSecrets: [{name: starci-pull}]
+      containers:
+        - name: controller
+          image: IMAGE
+          command: [starci, controller, --engine, kubernetes]
+          env:
+            - {name: STARCI_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+            - {name: STARCI_POD_IMAGE, value: IMAGE}
+            - {name: STARCI_PULL_SECRET, value: starci-pull}
+            - {name: STARCI_GIT_SECRET, value: starci-git}
+            - {name: STARCI_BARE_IMAGE, value: "alpine:3"}
+            - {name: STARCI_POD_STORE, value: ""}
+            - {name: STARCI_STORE_SECRET, value: starci-store}
+            - {name: STARCI_KUEUE_QUEUE, value: ""}
+            - {name: STARCI_CACHE_DIR, value: /var/lib/starci/caches}
+            - {name: STARCI_POD_CPU, value: 250m}
+            - {name: STARCI_POD_MEMORY, value: 256Mi}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
