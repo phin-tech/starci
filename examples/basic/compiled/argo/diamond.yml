@@ -9,6 +9,11 @@
 #     [-p event=push|tag|pull_request|schedule|manual -p ref=BRANCH -p tag=NAME -p fork=true]
 #
 # What does not carry over:
+#  - A step with cache = True is skipped when it passed before with the same
+#    inputs, if the `store` parameter names a shared store (STARCI_STORE, as
+#    for a machine); without one every step runs every time. The pods then need
+#    the store's credentials from the cluster. A pass is keyed on the step's
+#    image by name: a tag that moves does not run it again.
 #  - A step that fails fails its pod and is not run again; a pod lost to its
 #    node is tried again, twice. Steps that need a failed step are omitted by
 #    Argo, not skipped.
@@ -41,8 +46,6 @@ spec:
         tasks:
           - name: "build"
             inline:
-              nodeSelector:
-                kubernetes.io/arch: "amd64"
               retryStrategy:
                 limit: 2
                 retryPolicy: "OnError"
@@ -66,7 +69,7 @@ spec:
                     - name: "STARCI_ARCH"
                       value: "amd64"
                     - name: "STARCI_STEP"
-                      value: "{\"name\":\"build\",\"image\":\"registry.example/starci-bare:latest\",\"run\":\"npm ci && npm run build\",\"needs\":[],\"env\":{},\"inputs\":[\".\"],\"caches\":{},\"cache\":false,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[{\"name\":\"node\",\"url\":\"https://nodejs.org/dist/v22.23.4/node-v22.23.4-{os}-{arch}.tar.gz\",\"sha256\":{\"amd64\":\"b8492284c76a54baf58d61668dd0e41ee0fc98adabf9503d30f05d08f55b4406\",\"arm64\":\"f7a1e486dbc8b286847815b477d4fb5e9fb963ed4489c3e1588853d685f589f9\",\"darwin/amd64\":\"efcc2b0db6f94bf53eddb038fe2b370277a042bd29e4f19b8f8e23598795b819\",\"darwin/arm64\":\"c9e1dbc748b33ed2d14f42445191ecaf14c56259c7a9a26d0042c49ec2b66428\"},\"arch_names\":{\"amd64\":\"x64\"},\"bin\":[\"node-v22.23.4-{os}-{arch}/bin\"]}],\"packages\":[]}"
+                      value: "{\"name\":\"build\",\"image\":\"node:22-bookworm-slim\",\"run\":\"npm ci && npm run build\",\"needs\":[],\"env\":{},\"inputs\":[\".\"],\"caches\":{},\"cache\":true,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[],\"packages\":[]}"
                     - name: "STARCI_STORE"
                       value: "{{workflow.parameters.store}}"
                     - name: "STARCI_STATE"
@@ -78,15 +81,30 @@ spec:
                       mountPath: "/opt/starci"
               container:
                 name: "main"
-                image: "registry.example/starci-bare:latest"
+                image: "node:22-bookworm-slim"
                 workingDir: "/workspace"
                 command:
                   - "sh"
                   - "-c"
                 args:
                   - |-
-                    PATH="$(cat /opt/starci/path):"$PATH; export PATH
+                    if [ -e /opt/starci/hit ]; then
+                      echo 'starci: passed before with the same inputs; not run again'
+                      exit 0
+                    fi
+                    (
                     npm ci && npm run build
+                    )
+                    rc=$?
+                    if [ "$rc" -eq 0 ]; then /opt/starci/starci pod finish || exit 1; fi
+                    exit $rc
+                env:
+                  - name: "STARCI_STEP"
+                    value: "{\"name\":\"build\",\"image\":\"node:22-bookworm-slim\",\"run\":\"npm ci && npm run build\",\"needs\":[],\"env\":{},\"inputs\":[\".\"],\"caches\":{},\"cache\":true,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[],\"packages\":[]}"
+                  - name: "STARCI_STORE"
+                    value: "{{workflow.parameters.store}}"
+                  - name: "STARCI_STATE"
+                    value: "/tmp/starci-state"
                 volumeMounts:
                   - name: "workspace"
                     mountPath: "/workspace"
@@ -97,8 +115,6 @@ spec:
             dependencies:
               - "build"
             inline:
-              nodeSelector:
-                kubernetes.io/arch: "amd64"
               retryStrategy:
                 limit: 2
                 retryPolicy: "OnError"
@@ -122,7 +138,7 @@ spec:
                     - name: "STARCI_ARCH"
                       value: "amd64"
                     - name: "STARCI_STEP"
-                      value: "{\"name\":\"lint\",\"image\":\"registry.example/starci-bare:latest\",\"run\":\"npm ci && npm run lint\",\"needs\":[\"build\"],\"env\":{},\"inputs\":[\".\"],\"caches\":{},\"cache\":false,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[{\"name\":\"node\",\"url\":\"https://nodejs.org/dist/v22.23.4/node-v22.23.4-{os}-{arch}.tar.gz\",\"sha256\":{\"amd64\":\"b8492284c76a54baf58d61668dd0e41ee0fc98adabf9503d30f05d08f55b4406\",\"arm64\":\"f7a1e486dbc8b286847815b477d4fb5e9fb963ed4489c3e1588853d685f589f9\",\"darwin/amd64\":\"efcc2b0db6f94bf53eddb038fe2b370277a042bd29e4f19b8f8e23598795b819\",\"darwin/arm64\":\"c9e1dbc748b33ed2d14f42445191ecaf14c56259c7a9a26d0042c49ec2b66428\"},\"arch_names\":{\"amd64\":\"x64\"},\"bin\":[\"node-v22.23.4-{os}-{arch}/bin\"]}],\"packages\":[]}"
+                      value: "{\"name\":\"lint\",\"image\":\"node:22-bookworm-slim\",\"run\":\"npm ci && npm run lint\",\"needs\":[\"build\"],\"env\":{},\"inputs\":[\".\"],\"caches\":{},\"cache\":true,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[],\"packages\":[]}"
                     - name: "STARCI_STORE"
                       value: "{{workflow.parameters.store}}"
                     - name: "STARCI_STATE"
@@ -134,15 +150,30 @@ spec:
                       mountPath: "/opt/starci"
               container:
                 name: "main"
-                image: "registry.example/starci-bare:latest"
+                image: "node:22-bookworm-slim"
                 workingDir: "/workspace"
                 command:
                   - "sh"
                   - "-c"
                 args:
                   - |-
-                    PATH="$(cat /opt/starci/path):"$PATH; export PATH
+                    if [ -e /opt/starci/hit ]; then
+                      echo 'starci: passed before with the same inputs; not run again'
+                      exit 0
+                    fi
+                    (
                     npm ci && npm run lint
+                    )
+                    rc=$?
+                    if [ "$rc" -eq 0 ]; then /opt/starci/starci pod finish || exit 1; fi
+                    exit $rc
+                env:
+                  - name: "STARCI_STEP"
+                    value: "{\"name\":\"lint\",\"image\":\"node:22-bookworm-slim\",\"run\":\"npm ci && npm run lint\",\"needs\":[\"build\"],\"env\":{},\"inputs\":[\".\"],\"caches\":{},\"cache\":true,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[],\"packages\":[]}"
+                  - name: "STARCI_STORE"
+                    value: "{{workflow.parameters.store}}"
+                  - name: "STARCI_STATE"
+                    value: "/tmp/starci-state"
                 volumeMounts:
                   - name: "workspace"
                     mountPath: "/workspace"
@@ -153,8 +184,6 @@ spec:
             dependencies:
               - "build"
             inline:
-              nodeSelector:
-                kubernetes.io/arch: "amd64"
               retryStrategy:
                 limit: 2
                 retryPolicy: "OnError"
@@ -178,7 +207,7 @@ spec:
                     - name: "STARCI_ARCH"
                       value: "amd64"
                     - name: "STARCI_STEP"
-                      value: "{\"name\":\"test\",\"image\":\"registry.example/starci-bare:latest\",\"run\":\"npm ci && npm test\",\"needs\":[\"build\"],\"env\":{},\"inputs\":[\".\"],\"caches\":{},\"cache\":false,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[{\"name\":\"node\",\"url\":\"https://nodejs.org/dist/v22.23.4/node-v22.23.4-{os}-{arch}.tar.gz\",\"sha256\":{\"amd64\":\"b8492284c76a54baf58d61668dd0e41ee0fc98adabf9503d30f05d08f55b4406\",\"arm64\":\"f7a1e486dbc8b286847815b477d4fb5e9fb963ed4489c3e1588853d685f589f9\",\"darwin/amd64\":\"efcc2b0db6f94bf53eddb038fe2b370277a042bd29e4f19b8f8e23598795b819\",\"darwin/arm64\":\"c9e1dbc748b33ed2d14f42445191ecaf14c56259c7a9a26d0042c49ec2b66428\"},\"arch_names\":{\"amd64\":\"x64\"},\"bin\":[\"node-v22.23.4-{os}-{arch}/bin\"]}],\"packages\":[]}"
+                      value: "{\"name\":\"test\",\"image\":\"node:22-bookworm-slim\",\"run\":\"npm ci && npm test\",\"needs\":[\"build\"],\"env\":{},\"inputs\":[\".\"],\"caches\":{},\"cache\":true,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[],\"packages\":[]}"
                     - name: "STARCI_STORE"
                       value: "{{workflow.parameters.store}}"
                     - name: "STARCI_STATE"
@@ -190,15 +219,30 @@ spec:
                       mountPath: "/opt/starci"
               container:
                 name: "main"
-                image: "registry.example/starci-bare:latest"
+                image: "node:22-bookworm-slim"
                 workingDir: "/workspace"
                 command:
                   - "sh"
                   - "-c"
                 args:
                   - |-
-                    PATH="$(cat /opt/starci/path):"$PATH; export PATH
+                    if [ -e /opt/starci/hit ]; then
+                      echo 'starci: passed before with the same inputs; not run again'
+                      exit 0
+                    fi
+                    (
                     npm ci && npm test
+                    )
+                    rc=$?
+                    if [ "$rc" -eq 0 ]; then /opt/starci/starci pod finish || exit 1; fi
+                    exit $rc
+                env:
+                  - name: "STARCI_STEP"
+                    value: "{\"name\":\"test\",\"image\":\"node:22-bookworm-slim\",\"run\":\"npm ci && npm test\",\"needs\":[\"build\"],\"env\":{},\"inputs\":[\".\"],\"caches\":{},\"cache\":true,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[],\"packages\":[]}"
+                  - name: "STARCI_STORE"
+                    value: "{{workflow.parameters.store}}"
+                  - name: "STARCI_STATE"
+                    value: "/tmp/starci-state"
                 volumeMounts:
                   - name: "workspace"
                     mountPath: "/workspace"
@@ -210,8 +254,6 @@ spec:
               - "lint"
               - "test"
             inline:
-              nodeSelector:
-                kubernetes.io/arch: "amd64"
               retryStrategy:
                 limit: 2
                 retryPolicy: "OnError"
@@ -235,7 +277,7 @@ spec:
                     - name: "STARCI_ARCH"
                       value: "amd64"
                     - name: "STARCI_STEP"
-                      value: "{\"name\":\"package\",\"image\":\"registry.example/starci-bare:latest\",\"run\":\"npm ci && npm pack\",\"needs\":[\"lint\",\"test\"],\"env\":{},\"inputs\":[\".\"],\"caches\":{},\"cache\":false,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[{\"name\":\"node\",\"url\":\"https://nodejs.org/dist/v22.23.4/node-v22.23.4-{os}-{arch}.tar.gz\",\"sha256\":{\"amd64\":\"b8492284c76a54baf58d61668dd0e41ee0fc98adabf9503d30f05d08f55b4406\",\"arm64\":\"f7a1e486dbc8b286847815b477d4fb5e9fb963ed4489c3e1588853d685f589f9\",\"darwin/amd64\":\"efcc2b0db6f94bf53eddb038fe2b370277a042bd29e4f19b8f8e23598795b819\",\"darwin/arm64\":\"c9e1dbc748b33ed2d14f42445191ecaf14c56259c7a9a26d0042c49ec2b66428\"},\"arch_names\":{\"amd64\":\"x64\"},\"bin\":[\"node-v22.23.4-{os}-{arch}/bin\"]}],\"packages\":[]}"
+                      value: "{\"name\":\"package\",\"image\":\"node:22-bookworm-slim\",\"run\":\"npm ci && npm pack\",\"needs\":[\"lint\",\"test\"],\"env\":{},\"inputs\":[\".\"],\"caches\":{},\"cache\":true,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[],\"packages\":[]}"
                     - name: "STARCI_STORE"
                       value: "{{workflow.parameters.store}}"
                     - name: "STARCI_STATE"
@@ -247,15 +289,30 @@ spec:
                       mountPath: "/opt/starci"
               container:
                 name: "main"
-                image: "registry.example/starci-bare:latest"
+                image: "node:22-bookworm-slim"
                 workingDir: "/workspace"
                 command:
                   - "sh"
                   - "-c"
                 args:
                   - |-
-                    PATH="$(cat /opt/starci/path):"$PATH; export PATH
+                    if [ -e /opt/starci/hit ]; then
+                      echo 'starci: passed before with the same inputs; not run again'
+                      exit 0
+                    fi
+                    (
                     npm ci && npm pack
+                    )
+                    rc=$?
+                    if [ "$rc" -eq 0 ]; then /opt/starci/starci pod finish || exit 1; fi
+                    exit $rc
+                env:
+                  - name: "STARCI_STEP"
+                    value: "{\"name\":\"package\",\"image\":\"node:22-bookworm-slim\",\"run\":\"npm ci && npm pack\",\"needs\":[\"lint\",\"test\"],\"env\":{},\"inputs\":[\".\"],\"caches\":{},\"cache\":true,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[],\"packages\":[]}"
+                  - name: "STARCI_STORE"
+                    value: "{{workflow.parameters.store}}"
+                  - name: "STARCI_STATE"
+                    value: "/tmp/starci-state"
                 volumeMounts:
                   - name: "workspace"
                     mountPath: "/workspace"

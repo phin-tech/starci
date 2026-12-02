@@ -55,29 +55,22 @@ spec:
                 - name: "starci-prepare"
                   image: "registry.example/starci-init:latest"
                   command:
-                    - "sh"
-                    - "-c"
-                  args:
-                    - |-
-                      set -eu
-                      cd /workspace
-                      git init -q .
-                      git remote add origin "$STARCI_CLONE_URL"
-                      git sparse-checkout set --no-cone '/pyproject.toml' '/src' '/tests'
-                      git fetch -q --depth 1 --filter=blob:none origin "$STARCI_SHA"
-                      git checkout -q FETCH_HEAD
-                      rm -rf .git
-                      chmod -R a+rwX /workspace
-                      mkdir -p "/opt/starci/tools/python311"
-                      curl -fsSL 'https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.11.18%2B20261026-x86_64-unknown-linux-gnu-install_only.tar.gz' -o "/tmp/python311.download"
-                      echo "a87ee63646c8f8438b7af3954b2135ed2af91d033c631f12a8f20af903046d06  /tmp/python311.download" | sha256sum -c -
-                      tar -xf "/tmp/python311.download" -C "/opt/starci/tools/python311"
-                      chmod -R a+rX /opt/starci/tools 2>/dev/null || true
+                    - "starci"
+                    - "pod"
+                    - "prepare"
                   env:
                     - name: "STARCI_CLONE_URL"
                       value: "{{workflow.parameters.clone_url}}"
                     - name: "STARCI_SHA"
                       value: "{{workflow.parameters.sha}}"
+                    - name: "STARCI_ARCH"
+                      value: "amd64"
+                    - name: "STARCI_STEP"
+                      value: "{\"name\":\"py3.11 sqlite\",\"image\":\"registry.example/starci-bare:latest\",\"run\":\"python -m venv .venv && . .venv/bin/activate && pip install -e '.[test]' && pytest -q\",\"needs\":[],\"env\":{\"TEST_DATABASE\":\"sqlite\"},\"inputs\":[\"pyproject.toml\",\"src\",\"tests\"],\"caches\":{},\"cache\":false,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[{\"name\":\"python311\",\"url\":\"https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.11.18%2B20261026-{arch}-unknown-linux-gnu-install_only.tar.gz\",\"sha256\":{\"amd64\":\"a87ee63646c8f8438b7af3954b2135ed2af91d033c631f12a8f20af903046d06\",\"arm64\":\"a344c887b04a309f292cac1ef7c7a85e39e11932ec301d635258c569d830861b\"},\"arch_names\":{\"amd64\":\"x86_64\",\"arm64\":\"aarch64\"},\"bin\":[\"python/bin\"]}],\"packages\":[]}"
+                    - name: "STARCI_STORE"
+                      value: "{{workflow.parameters.store}}"
+                    - name: "STARCI_STATE"
+                      value: "/opt/starci/state"
                   volumeMounts:
                     - name: "workspace"
                       mountPath: "/workspace"
@@ -92,7 +85,7 @@ spec:
                   - "-c"
                 args:
                   - |-
-                    PATH="/opt/starci/tools/python311/python/bin:"$PATH; export PATH
+                    PATH="$(cat /opt/starci/path):"$PATH; export PATH
                     python -m venv .venv && . .venv/bin/activate && pip install -e '.[test]' && pytest -q
                 env:
                   - name: "TEST_DATABASE"
@@ -119,29 +112,22 @@ spec:
                 - name: "starci-prepare"
                   image: "registry.example/starci-init:latest"
                   command:
-                    - "sh"
-                    - "-c"
-                  args:
-                    - |-
-                      set -eu
-                      cd /workspace
-                      git init -q .
-                      git remote add origin "$STARCI_CLONE_URL"
-                      git sparse-checkout set --no-cone '/pyproject.toml' '/src' '/tests'
-                      git fetch -q --depth 1 --filter=blob:none origin "$STARCI_SHA"
-                      git checkout -q FETCH_HEAD
-                      rm -rf .git
-                      chmod -R a+rwX /workspace
-                      mkdir -p "/opt/starci/tools/python312"
-                      curl -fsSL 'https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16%2B20261026-x86_64-unknown-linux-gnu-install_only.tar.gz' -o "/tmp/python312.download"
-                      echo "6a79e922e50006b601f29e688407659da1c2b86ebcd4e9c7254cf234be8b89de  /tmp/python312.download" | sha256sum -c -
-                      tar -xf "/tmp/python312.download" -C "/opt/starci/tools/python312"
-                      chmod -R a+rX /opt/starci/tools 2>/dev/null || true
+                    - "starci"
+                    - "pod"
+                    - "prepare"
                   env:
                     - name: "STARCI_CLONE_URL"
                       value: "{{workflow.parameters.clone_url}}"
                     - name: "STARCI_SHA"
                       value: "{{workflow.parameters.sha}}"
+                    - name: "STARCI_ARCH"
+                      value: "amd64"
+                    - name: "STARCI_STEP"
+                      value: "{\"name\":\"py3.12 sqlite\",\"image\":\"registry.example/starci-bare:latest\",\"run\":\"python -m venv .venv && . .venv/bin/activate && pip install -e '.[test]' && pytest -q\",\"needs\":[],\"env\":{\"TEST_DATABASE\":\"sqlite\"},\"inputs\":[\"pyproject.toml\",\"src\",\"tests\"],\"caches\":{},\"cache\":false,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[{\"name\":\"python312\",\"url\":\"https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16%2B20261026-{arch}-unknown-linux-gnu-install_only.tar.gz\",\"sha256\":{\"amd64\":\"6a79e922e50006b601f29e688407659da1c2b86ebcd4e9c7254cf234be8b89de\",\"arm64\":\"a945427411dc6851a1393533b74a4a1ac434321ae397f2ec69897a9b4fde032b\"},\"arch_names\":{\"amd64\":\"x86_64\",\"arm64\":\"aarch64\"},\"bin\":[\"python/bin\"]}],\"packages\":[]}"
+                    - name: "STARCI_STORE"
+                      value: "{{workflow.parameters.store}}"
+                    - name: "STARCI_STATE"
+                      value: "/opt/starci/state"
                   volumeMounts:
                     - name: "workspace"
                       mountPath: "/workspace"
@@ -156,7 +142,7 @@ spec:
                   - "-c"
                 args:
                   - |-
-                    PATH="/opt/starci/tools/python312/python/bin:"$PATH; export PATH
+                    PATH="$(cat /opt/starci/path):"$PATH; export PATH
                     python -m venv .venv && . .venv/bin/activate && pip install -e '.[test]' && pytest -q
                 env:
                   - name: "TEST_DATABASE"
@@ -183,29 +169,22 @@ spec:
                 - name: "starci-prepare"
                   image: "registry.example/starci-init:latest"
                   command:
-                    - "sh"
-                    - "-c"
-                  args:
-                    - |-
-                      set -eu
-                      cd /workspace
-                      git init -q .
-                      git remote add origin "$STARCI_CLONE_URL"
-                      git sparse-checkout set --no-cone '/pyproject.toml' '/src' '/tests'
-                      git fetch -q --depth 1 --filter=blob:none origin "$STARCI_SHA"
-                      git checkout -q FETCH_HEAD
-                      rm -rf .git
-                      chmod -R a+rwX /workspace
-                      mkdir -p "/opt/starci/tools/python312"
-                      curl -fsSL 'https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16%2B20261026-x86_64-unknown-linux-gnu-install_only.tar.gz' -o "/tmp/python312.download"
-                      echo "6a79e922e50006b601f29e688407659da1c2b86ebcd4e9c7254cf234be8b89de  /tmp/python312.download" | sha256sum -c -
-                      tar -xf "/tmp/python312.download" -C "/opt/starci/tools/python312"
-                      chmod -R a+rX /opt/starci/tools 2>/dev/null || true
+                    - "starci"
+                    - "pod"
+                    - "prepare"
                   env:
                     - name: "STARCI_CLONE_URL"
                       value: "{{workflow.parameters.clone_url}}"
                     - name: "STARCI_SHA"
                       value: "{{workflow.parameters.sha}}"
+                    - name: "STARCI_ARCH"
+                      value: "amd64"
+                    - name: "STARCI_STEP"
+                      value: "{\"name\":\"py3.12 postgres\",\"image\":\"registry.example/starci-bare:latest\",\"run\":\"python -m venv .venv && . .venv/bin/activate && pip install -e '.[test]' && pytest -q\",\"needs\":[],\"env\":{\"TEST_DATABASE\":\"postgres\"},\"inputs\":[\"pyproject.toml\",\"src\",\"tests\"],\"caches\":{},\"cache\":false,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[{\"name\":\"python312\",\"url\":\"https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16%2B20261026-{arch}-unknown-linux-gnu-install_only.tar.gz\",\"sha256\":{\"amd64\":\"6a79e922e50006b601f29e688407659da1c2b86ebcd4e9c7254cf234be8b89de\",\"arm64\":\"a945427411dc6851a1393533b74a4a1ac434321ae397f2ec69897a9b4fde032b\"},\"arch_names\":{\"amd64\":\"x86_64\",\"arm64\":\"aarch64\"},\"bin\":[\"python/bin\"]}],\"packages\":[]}"
+                    - name: "STARCI_STORE"
+                      value: "{{workflow.parameters.store}}"
+                    - name: "STARCI_STATE"
+                      value: "/opt/starci/state"
                   volumeMounts:
                     - name: "workspace"
                       mountPath: "/workspace"
@@ -220,7 +199,7 @@ spec:
                   - "-c"
                 args:
                   - |-
-                    PATH="/opt/starci/tools/python312/python/bin:"$PATH; export PATH
+                    PATH="$(cat /opt/starci/path):"$PATH; export PATH
                     python -m venv .venv && . .venv/bin/activate && pip install -e '.[test]' && pytest -q
                 env:
                   - name: "TEST_DATABASE"
@@ -247,29 +226,22 @@ spec:
                 - name: "starci-prepare"
                   image: "registry.example/starci-init:latest"
                   command:
-                    - "sh"
-                    - "-c"
-                  args:
-                    - |-
-                      set -eu
-                      cd /workspace
-                      git init -q .
-                      git remote add origin "$STARCI_CLONE_URL"
-                      git sparse-checkout set --no-cone '/pyproject.toml' '/src' '/tests'
-                      git fetch -q --depth 1 --filter=blob:none origin "$STARCI_SHA"
-                      git checkout -q FETCH_HEAD
-                      rm -rf .git
-                      chmod -R a+rwX /workspace
-                      mkdir -p "/opt/starci/tools/python313"
-                      curl -fsSL 'https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.13.18%2B20261026-x86_64-unknown-linux-gnu-install_only.tar.gz' -o "/tmp/python313.download"
-                      echo "126343c54daff4068efc1ac269518d0cc202d57857794948103dd1454e8881be  /tmp/python313.download" | sha256sum -c -
-                      tar -xf "/tmp/python313.download" -C "/opt/starci/tools/python313"
-                      chmod -R a+rX /opt/starci/tools 2>/dev/null || true
+                    - "starci"
+                    - "pod"
+                    - "prepare"
                   env:
                     - name: "STARCI_CLONE_URL"
                       value: "{{workflow.parameters.clone_url}}"
                     - name: "STARCI_SHA"
                       value: "{{workflow.parameters.sha}}"
+                    - name: "STARCI_ARCH"
+                      value: "amd64"
+                    - name: "STARCI_STEP"
+                      value: "{\"name\":\"py3.13 sqlite\",\"image\":\"registry.example/starci-bare:latest\",\"run\":\"python -m venv .venv && . .venv/bin/activate && pip install -e '.[test]' && pytest -q\",\"needs\":[],\"env\":{\"TEST_DATABASE\":\"sqlite\"},\"inputs\":[\"pyproject.toml\",\"src\",\"tests\"],\"caches\":{},\"cache\":false,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[{\"name\":\"python313\",\"url\":\"https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.13.18%2B20261026-{arch}-unknown-linux-gnu-install_only.tar.gz\",\"sha256\":{\"amd64\":\"126343c54daff4068efc1ac269518d0cc202d57857794948103dd1454e8881be\",\"arm64\":\"b48451865bde9a39e2f3e71d7fdcbf1f32615f50f24d78dc50d04ede6501cf81\"},\"arch_names\":{\"amd64\":\"x86_64\",\"arm64\":\"aarch64\"},\"bin\":[\"python/bin\"]}],\"packages\":[]}"
+                    - name: "STARCI_STORE"
+                      value: "{{workflow.parameters.store}}"
+                    - name: "STARCI_STATE"
+                      value: "/opt/starci/state"
                   volumeMounts:
                     - name: "workspace"
                       mountPath: "/workspace"
@@ -284,7 +256,7 @@ spec:
                   - "-c"
                 args:
                   - |-
-                    PATH="/opt/starci/tools/python313/python/bin:"$PATH; export PATH
+                    PATH="$(cat /opt/starci/path):"$PATH; export PATH
                     python -m venv .venv && . .venv/bin/activate && pip install -e '.[test]' && pytest -q
                 env:
                   - name: "TEST_DATABASE"
@@ -311,29 +283,22 @@ spec:
                 - name: "starci-prepare"
                   image: "registry.example/starci-init:latest"
                   command:
-                    - "sh"
-                    - "-c"
-                  args:
-                    - |-
-                      set -eu
-                      cd /workspace
-                      git init -q .
-                      git remote add origin "$STARCI_CLONE_URL"
-                      git sparse-checkout set --no-cone '/pyproject.toml' '/src' '/tests'
-                      git fetch -q --depth 1 --filter=blob:none origin "$STARCI_SHA"
-                      git checkout -q FETCH_HEAD
-                      rm -rf .git
-                      chmod -R a+rwX /workspace
-                      mkdir -p "/opt/starci/tools/python313"
-                      curl -fsSL 'https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.13.18%2B20261026-x86_64-unknown-linux-gnu-install_only.tar.gz' -o "/tmp/python313.download"
-                      echo "126343c54daff4068efc1ac269518d0cc202d57857794948103dd1454e8881be  /tmp/python313.download" | sha256sum -c -
-                      tar -xf "/tmp/python313.download" -C "/opt/starci/tools/python313"
-                      chmod -R a+rX /opt/starci/tools 2>/dev/null || true
+                    - "starci"
+                    - "pod"
+                    - "prepare"
                   env:
                     - name: "STARCI_CLONE_URL"
                       value: "{{workflow.parameters.clone_url}}"
                     - name: "STARCI_SHA"
                       value: "{{workflow.parameters.sha}}"
+                    - name: "STARCI_ARCH"
+                      value: "amd64"
+                    - name: "STARCI_STEP"
+                      value: "{\"name\":\"py3.13 postgres\",\"image\":\"registry.example/starci-bare:latest\",\"run\":\"python -m venv .venv && . .venv/bin/activate && pip install -e '.[test]' && pytest -q\",\"needs\":[],\"env\":{\"TEST_DATABASE\":\"postgres\"},\"inputs\":[\"pyproject.toml\",\"src\",\"tests\"],\"caches\":{},\"cache\":false,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[{\"name\":\"python313\",\"url\":\"https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.13.18%2B20261026-{arch}-unknown-linux-gnu-install_only.tar.gz\",\"sha256\":{\"amd64\":\"126343c54daff4068efc1ac269518d0cc202d57857794948103dd1454e8881be\",\"arm64\":\"b48451865bde9a39e2f3e71d7fdcbf1f32615f50f24d78dc50d04ede6501cf81\"},\"arch_names\":{\"amd64\":\"x86_64\",\"arm64\":\"aarch64\"},\"bin\":[\"python/bin\"]}],\"packages\":[]}"
+                    - name: "STARCI_STORE"
+                      value: "{{workflow.parameters.store}}"
+                    - name: "STARCI_STATE"
+                      value: "/opt/starci/state"
                   volumeMounts:
                     - name: "workspace"
                       mountPath: "/workspace"
@@ -348,7 +313,7 @@ spec:
                   - "-c"
                 args:
                   - |-
-                    PATH="/opt/starci/tools/python313/python/bin:"$PATH; export PATH
+                    PATH="$(cat /opt/starci/path):"$PATH; export PATH
                     python -m venv .venv && . .venv/bin/activate && pip install -e '.[test]' && pytest -q
                 env:
                   - name: "TEST_DATABASE"

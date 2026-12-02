@@ -57,29 +57,22 @@ spec:
                 - name: "starci-prepare"
                   image: "registry.example/starci-init:latest"
                   command:
-                    - "sh"
-                    - "-c"
-                  args:
-                    - |-
-                      set -eu
-                      cd /workspace
-                      git init -q .
-                      git remote add origin "$STARCI_CLONE_URL"
-                      git sparse-checkout set --no-cone '/**/*.go' '/go.mod' '/go.sum'
-                      git fetch -q --depth 1 --filter=blob:none origin "$STARCI_SHA"
-                      git checkout -q FETCH_HEAD
-                      rm -rf .git
-                      chmod -R a+rwX /workspace
-                      mkdir -p "/opt/starci/tools/go"
-                      curl -fsSL 'https://go.dev/dl/go1.26.5.{os}-amd64.tar.gz' -o "/tmp/go.download"
-                      echo "5c2c3b16caefa1d968a94c1daca04a7ca301a496d9b086e17ad77bb81393f053  /tmp/go.download" | sha256sum -c -
-                      tar -xf "/tmp/go.download" -C "/opt/starci/tools/go"
-                      chmod -R a+rX /opt/starci/tools 2>/dev/null || true
+                    - "starci"
+                    - "pod"
+                    - "prepare"
                   env:
                     - name: "STARCI_CLONE_URL"
                       value: "{{workflow.parameters.clone_url}}"
                     - name: "STARCI_SHA"
                       value: "{{workflow.parameters.sha}}"
+                    - name: "STARCI_ARCH"
+                      value: "amd64"
+                    - name: "STARCI_STEP"
+                      value: "{\"name\":\"test\",\"image\":\"registry.example/starci-bare:latest\",\"run\":\"go test ./...\",\"needs\":[],\"env\":{},\"inputs\":[\"**/*.go\",\"go.mod\",\"go.sum\"],\"caches\":{},\"cache\":false,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[{\"name\":\"go\",\"url\":\"https://go.dev/dl/go1.26.5.{os}-{arch}.tar.gz\",\"sha256\":{\"amd64\":\"5c2c3b16caefa1d968a94c1daca04a7ca301a496d9b086e17ad77bb81393f053\",\"arm64\":\"fe4789e92b1f33358680864bbe8704289e7bb5fc207d80623c308935bd696d49\",\"darwin/amd64\":\"6231d8d3b8f5552ec6cbf6d685bdd5482e1e703214b120e89b3bf0d7bf1ef725\",\"darwin/arm64\":\"efb87ff28af9a188d0536ef5d42e63dd52ba8263cd7344a993cc48dd11dedb6a\"},\"arch_names\":{},\"bin\":[\"go/bin\"]}],\"packages\":[]}"
+                    - name: "STARCI_STORE"
+                      value: "{{workflow.parameters.store}}"
+                    - name: "STARCI_STATE"
+                      value: "/opt/starci/state"
                   volumeMounts:
                     - name: "workspace"
                       mountPath: "/workspace"
@@ -94,7 +87,7 @@ spec:
                   - "-c"
                 args:
                   - |-
-                    PATH="/opt/starci/tools/go/go/bin:"$PATH; export PATH
+                    PATH="$(cat /opt/starci/path):"$PATH; export PATH
                     go test ./...
                 volumeMounts:
                   - name: "workspace"
@@ -113,31 +106,33 @@ spec:
               volumes:
                 - name: "workspace"
                   emptyDir: {}
+                - name: "starci"
+                  emptyDir: {}
               initContainers:
                 - name: "starci-prepare"
                   image: "registry.example/starci-init:latest"
                   command:
-                    - "sh"
-                    - "-c"
-                  args:
-                    - |-
-                      set -eu
-                      cd /workspace
-                      git init -q .
-                      git remote add origin "$STARCI_CLONE_URL"
-                      git fetch -q --depth 1 --filter=blob:none origin "$STARCI_SHA"
-                      git checkout -q FETCH_HEAD
-                      rm -rf .git
-                      chmod -R a+rwX /workspace
-                      chmod -R a+rX /opt/starci/tools 2>/dev/null || true
+                    - "starci"
+                    - "pod"
+                    - "prepare"
                   env:
                     - name: "STARCI_CLONE_URL"
                       value: "{{workflow.parameters.clone_url}}"
                     - name: "STARCI_SHA"
                       value: "{{workflow.parameters.sha}}"
+                    - name: "STARCI_ARCH"
+                      value: "amd64"
+                    - name: "STARCI_STEP"
+                      value: "{\"name\":\"push image\",\"image\":\"registry.example/starci-bare:latest\",\"run\":\"echo \\\"$REGISTRY_TOKEN\\\" | docker login ghcr.io -u \\\"$REGISTRY_USER\\\" --password-stdin && docker build -t ghcr.io/sam/app:0.0.0 -t ghcr.io/sam/app:0.0 -t ghcr.io/sam/app:0 -t ghcr.io/sam/app:latest . && docker push ghcr.io/sam/app:0.0.0 && docker push ghcr.io/sam/app:0.0 && docker push ghcr.io/sam/app:0 && docker push ghcr.io/sam/app:latest\",\"needs\":[\"test\"],\"env\":{\"REGISTRY_TOKEN\":\"\",\"REGISTRY_USER\":\"\"},\"inputs\":[\".\"],\"caches\":{},\"cache\":false,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[],\"packages\":[]}"
+                    - name: "STARCI_STORE"
+                      value: "{{workflow.parameters.store}}"
+                    - name: "STARCI_STATE"
+                      value: "/opt/starci/state"
                   volumeMounts:
                     - name: "workspace"
                       mountPath: "/workspace"
+                    - name: "starci"
+                      mountPath: "/opt/starci"
               container:
                 name: "main"
                 image: "registry.example/starci-bare:latest"
@@ -155,6 +150,9 @@ spec:
                 volumeMounts:
                   - name: "workspace"
                     mountPath: "/workspace"
+                  - name: "starci"
+                    mountPath: "/opt/starci"
+                    readOnly: true
           - name: "goreleaser"
             dependencies:
               - "test"
@@ -174,32 +172,22 @@ spec:
                 - name: "starci-prepare"
                   image: "registry.example/starci-init:latest"
                   command:
-                    - "sh"
-                    - "-c"
-                  args:
-                    - |-
-                      set -eu
-                      cd /workspace
-                      git init -q .
-                      git remote add origin "$STARCI_CLONE_URL"
-                      git fetch -q --depth 1 --filter=blob:none origin "$STARCI_SHA"
-                      git checkout -q FETCH_HEAD
-                      rm -rf .git
-                      chmod -R a+rwX /workspace
-                      mkdir -p "/opt/starci/tools/goreleaser"
-                      curl -fsSL 'https://github.com/goreleaser/goreleaser/releases/download/v2.19.0/goreleaser_Linux_x86_64.tar.gz' -o "/tmp/goreleaser.download"
-                      echo "ebc3194ad1d1b1787614405285a0039665cd4c5bd3305215a1b201600f90630b  /tmp/goreleaser.download" | sha256sum -c -
-                      tar -xf "/tmp/goreleaser.download" -C "/opt/starci/tools/goreleaser"
-                      mkdir -p "/opt/starci/tools/go"
-                      curl -fsSL 'https://go.dev/dl/go1.26.5.{os}-amd64.tar.gz' -o "/tmp/go.download"
-                      echo "5c2c3b16caefa1d968a94c1daca04a7ca301a496d9b086e17ad77bb81393f053  /tmp/go.download" | sha256sum -c -
-                      tar -xf "/tmp/go.download" -C "/opt/starci/tools/go"
-                      chmod -R a+rX /opt/starci/tools 2>/dev/null || true
+                    - "starci"
+                    - "pod"
+                    - "prepare"
                   env:
                     - name: "STARCI_CLONE_URL"
                       value: "{{workflow.parameters.clone_url}}"
                     - name: "STARCI_SHA"
                       value: "{{workflow.parameters.sha}}"
+                    - name: "STARCI_ARCH"
+                      value: "amd64"
+                    - name: "STARCI_STEP"
+                      value: "{\"name\":\"goreleaser\",\"image\":\"registry.example/starci-bare:latest\",\"run\":\"goreleaser release --clean\",\"needs\":[\"test\"],\"env\":{\"GITHUB_TOKEN\":\"\"},\"inputs\":[\".\"],\"caches\":{},\"cache\":false,\"on\":{},\"prefer\":{},\"avoid\":{},\"tools\":[{\"name\":\"goreleaser\",\"url\":\"https://github.com/goreleaser/goreleaser/releases/download/v2.19.0/goreleaser_Linux_{arch}.tar.gz\",\"sha256\":{\"amd64\":\"ebc3194ad1d1b1787614405285a0039665cd4c5bd3305215a1b201600f90630b\",\"arm64\":\"ef33741b684c9f62d6a21e7a3c8b051f139ea7b1d301693b67cc819c46226d53\"},\"arch_names\":{\"amd64\":\"x86_64\"},\"bin\":[\".\"]},{\"name\":\"go\",\"url\":\"https://go.dev/dl/go1.26.5.{os}-{arch}.tar.gz\",\"sha256\":{\"amd64\":\"5c2c3b16caefa1d968a94c1daca04a7ca301a496d9b086e17ad77bb81393f053\",\"arm64\":\"fe4789e92b1f33358680864bbe8704289e7bb5fc207d80623c308935bd696d49\",\"darwin/amd64\":\"6231d8d3b8f5552ec6cbf6d685bdd5482e1e703214b120e89b3bf0d7bf1ef725\",\"darwin/arm64\":\"efb87ff28af9a188d0536ef5d42e63dd52ba8263cd7344a993cc48dd11dedb6a\"},\"arch_names\":{},\"bin\":[\"go/bin\"]}],\"packages\":[]}"
+                    - name: "STARCI_STORE"
+                      value: "{{workflow.parameters.store}}"
+                    - name: "STARCI_STATE"
+                      value: "/opt/starci/state"
                   volumeMounts:
                     - name: "workspace"
                       mountPath: "/workspace"
@@ -214,7 +202,7 @@ spec:
                   - "-c"
                 args:
                   - |-
-                    PATH="/opt/starci/tools/goreleaser:/opt/starci/tools/go/go/bin:"$PATH; export PATH
+                    PATH="$(cat /opt/starci/path):"$PATH; export PATH
                     goreleaser release --clean
                 env:
                   - name: "GITHUB_TOKEN"
