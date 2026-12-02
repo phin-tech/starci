@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // Platform is what this machine is, as os/arch.

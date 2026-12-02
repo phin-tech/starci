@@ -5,7 +5,7 @@ package main
 import (
 	"errors"
 
-	"git.phin.tech/sam/starci/internal/engine"
+	"github.com/phin-tech/starci/internal/engine"
 )
 
 // kubernetesEngine is not in this starci: the Kubernetes engine is compiled

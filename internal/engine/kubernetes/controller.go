@@ -20,7 +20,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // Control carries out the engine's runs, in its namespace, until ctx ends.

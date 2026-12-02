@@ -11,8 +11,8 @@ import (
 	"runtime"
 	"syscall"
 
-	"git.phin.tech/sam/starci/internal/plan"
-	"git.phin.tech/sam/starci/internal/step"
+	"github.com/phin-tech/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/step"
 )
 
 // podCmd runs the parts of a step that a pod made by the Argo target cannot

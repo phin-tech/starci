@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"git.phin.tech/sam/starci/internal/step"
+	"github.com/phin-tech/starci/internal/step"
 )
 
 // A watchdog over a bare step is this test binary run again.

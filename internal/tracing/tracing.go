@@ -31,7 +31,7 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
 	"go.opentelemetry.io/otel/trace"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 var (
@@ -98,7 +98,7 @@ func Export(ctx context.Context) (exporting bool, flush func(), err error) {
 	return true, flush, nil
 }
 
-func tracer() trace.Tracer { return Provider().Tracer("git.phin.tech/sam/starci") }
+func tracer() trace.Tracer { return Provider().Tracer("github.com/phin-tech/starci") }
 
 // A run's trace has to be the same trace however many times the run is
 // picked up: an advanced script is evaluated again from the top when the

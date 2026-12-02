@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"git.phin.tech/sam/starci/internal/engine"
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/engine"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 const image = "alpine:3"

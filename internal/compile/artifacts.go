@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"sort"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // A compiled job keeps and is handed artifacts the way a machine does, as

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // toolInstall is the shell that puts one of a step's tools in dir, the way a

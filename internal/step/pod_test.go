@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // sharedDir is a store other machines would share, kept in a directory.

@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // Argo renders a basic script as an Argo Workflows WorkflowTemplate: one DAG

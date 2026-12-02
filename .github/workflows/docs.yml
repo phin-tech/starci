@@ -1,5 +1,4 @@
-# Publishes the documentation to GitHub Pages. This file matters on the GitHub
-# copy of the repository; Forgejo ignores it.
+# Publishes the documentation to GitHub Pages.
 name: Docs
 
 on:

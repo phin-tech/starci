@@ -12,10 +12,10 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
-	"git.phin.tech/sam/starci/internal/engine"
-	"git.phin.tech/sam/starci/internal/plan"
-	"git.phin.tech/sam/starci/internal/step"
-	"git.phin.tech/sam/starci/internal/tracing"
+	"github.com/phin-tech/starci/internal/engine"
+	"github.com/phin-tech/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/step"
+	"github.com/phin-tech/starci/internal/tracing"
 )
 
 // A run is one trace: a span for the run, and under it, for each step, how

@@ -16,7 +16,7 @@ import (
 	"fmt"
 	"strings"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // Engine carries runs out.

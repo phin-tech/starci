@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // Bare steps need no Docker, so these run wherever git and a shell do.

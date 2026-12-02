@@ -17,7 +17,7 @@ import (
 	"io"
 	"os"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 const trailer = "\x00starci-bundle-v1"

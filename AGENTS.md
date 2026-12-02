@@ -12,8 +12,8 @@ go vet ./... && gofmt -l .
 go vet -tags kubernetes ./... && go test -tags kubernetes -short ./...   # with the Kubernetes engine
 ```
 
-Commits to this repository on git.phin.tech are authored as `bender` and pushed
-through the `forgejo-bender` remote alias, never force-pushed.
+The repository is github.com/phin-tech/starci, and the Go module is named for it.
+Never force-push `main`.
 
 ## No tool is built in
 

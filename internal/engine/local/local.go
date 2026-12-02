@@ -14,10 +14,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"git.phin.tech/sam/starci/internal/engine"
-	"git.phin.tech/sam/starci/internal/plan"
-	"git.phin.tech/sam/starci/internal/step"
-	"git.phin.tech/sam/starci/internal/tracing"
+	"github.com/phin-tech/starci/internal/engine"
+	"github.com/phin-tech/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/step"
+	"github.com/phin-tech/starci/internal/tracing"
 )
 
 // Engine carries a run out on this machine, start to finish, in the process

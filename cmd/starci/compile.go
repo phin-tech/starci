@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"sort"
 
-	"git.phin.tech/sam/starci/internal/compile"
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/compile"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // A compile target turns a script into text: what it writes, by file name.

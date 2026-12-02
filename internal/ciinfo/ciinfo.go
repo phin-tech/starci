@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // Detected is what a CI tool's environment says about the run.

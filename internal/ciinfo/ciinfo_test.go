@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 func detect(t *testing.T, env map[string]string, payload string) (Detected, bool) {

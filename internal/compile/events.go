@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // A workflow file has to say in advance what happens for every event, with no

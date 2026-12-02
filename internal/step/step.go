@@ -23,7 +23,7 @@ import (
 	"strings"
 	"time"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 const (

@@ -16,7 +16,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // A "tool" for these tests is a shell script, which runs in any image.

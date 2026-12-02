@@ -11,8 +11,8 @@ import (
 
 	"github.com/minio/minio-go/v7"
 
-	"git.phin.tech/sam/starci/internal/plan"
-	"git.phin.tech/sam/starci/internal/step"
+	"github.com/phin-tech/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/step"
 )
 
 func TestMain(m *testing.M) {

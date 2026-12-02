@@ -13,9 +13,9 @@ import (
 	"strings"
 	"syscall"
 
-	"git.phin.tech/sam/starci/internal/plan"
-	"git.phin.tech/sam/starci/internal/step"
-	"git.phin.tech/sam/starci/internal/tracing"
+	"github.com/phin-tech/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/step"
+	"github.com/phin-tech/starci/internal/tracing"
 )
 
 // next and step are a run taken apart, for something other than starci to

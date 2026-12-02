@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // How long a service is given to become ready before the step is failed,

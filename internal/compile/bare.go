@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // bareRun is the shell that runs a bare step on the CI machine itself, the

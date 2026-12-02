@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // Store remembers passing results by key.

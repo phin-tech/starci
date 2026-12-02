@@ -11,7 +11,7 @@ import (
 	"strings"
 	"syscall"
 
-	"git.phin.tech/sam/starci/internal/engine"
+	"github.com/phin-tech/starci/internal/engine"
 )
 
 // pickEngine is the engine called name. The local engine is made by local,

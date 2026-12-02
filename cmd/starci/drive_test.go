@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // Something other than starci can carry a run out with next and step, keep

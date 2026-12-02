@@ -29,14 +29,14 @@ import (
 	"syscall"
 	"time"
 
-	"git.phin.tech/sam/starci/internal/bundle"
-	"git.phin.tech/sam/starci/internal/ciinfo"
-	"git.phin.tech/sam/starci/internal/engine"
-	"git.phin.tech/sam/starci/internal/engine/local"
-	"git.phin.tech/sam/starci/internal/plan"
-	"git.phin.tech/sam/starci/internal/step"
-	s3store "git.phin.tech/sam/starci/internal/store/s3"
-	"git.phin.tech/sam/starci/internal/tracing"
+	"github.com/phin-tech/starci/internal/bundle"
+	"github.com/phin-tech/starci/internal/ciinfo"
+	"github.com/phin-tech/starci/internal/engine"
+	"github.com/phin-tech/starci/internal/engine/local"
+	"github.com/phin-tech/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/step"
+	s3store "github.com/phin-tech/starci/internal/store/s3"
+	"github.com/phin-tech/starci/internal/tracing"
 )
 
 const usage = `usage:

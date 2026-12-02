@@ -14,7 +14,7 @@ import (
 	"sort"
 	"strings"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // Blobs keeps files by the hash of their content, which is what an

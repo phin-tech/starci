@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 func TestRoundTrip(t *testing.T) {

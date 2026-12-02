@@ -3,6 +3,7 @@
 Needs Go, Docker and git.
 
 ```sh
+go install github.com/phin-tech/starci/cmd/starci@latest   # or, in a clone:
 go build -o starci ./cmd/starci
 
 ./starci run ~/src/pi-gamebook --file examples/basic/pi-gamebook.ci.star

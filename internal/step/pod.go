@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // A step compiled to an Argo task is run in a pod, not by Run: an init

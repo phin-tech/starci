@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // toolsRoot is where tools appear inside a step's container.

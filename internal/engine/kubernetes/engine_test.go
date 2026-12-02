@@ -16,9 +16,9 @@ import (
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
 
-	"git.phin.tech/sam/starci/internal/engine"
-	"git.phin.tech/sam/starci/internal/engine/enginetest"
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/engine"
+	"github.com/phin-tech/starci/internal/engine/enginetest"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // These tests need the kind cluster dev/kind.sh makes. They run when

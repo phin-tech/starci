@@ -3,7 +3,7 @@ package step
 import (
 	"testing"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // What one step keeps reaches the step it is handed to, executable bits and

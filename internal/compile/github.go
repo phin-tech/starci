@@ -12,7 +12,7 @@ import (
 	"sort"
 	"strings"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // Options are the choices a workflow needs that a plan does not carry.

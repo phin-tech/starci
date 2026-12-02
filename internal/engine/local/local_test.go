@@ -3,8 +3,8 @@ package local
 import (
 	"testing"
 
-	"git.phin.tech/sam/starci/internal/engine/enginetest"
-	"git.phin.tech/sam/starci/internal/step"
+	"github.com/phin-tech/starci/internal/engine/enginetest"
+	"github.com/phin-tech/starci/internal/step"
 )
 
 func TestEngine(t *testing.T) {

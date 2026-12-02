@@ -19,7 +19,7 @@ import (
 	k8sclient "k8s.io/client-go/kubernetes"
 	"k8s.io/utils/ptr"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // Labels and annotations on a step's Job.

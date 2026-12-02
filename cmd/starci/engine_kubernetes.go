@@ -11,8 +11,8 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/client-go/tools/clientcmd"
 
-	"git.phin.tech/sam/starci/internal/engine"
-	"git.phin.tech/sam/starci/internal/engine/kubernetes"
+	"github.com/phin-tech/starci/internal/engine"
+	"github.com/phin-tech/starci/internal/engine/kubernetes"
 )
 
 // kubernetesEngine reaches the cluster as kubectl would (KUBECONFIG, or the

@@ -1,4 +1,4 @@
-module git.phin.tech/sam/starci
+module github.com/phin-tech/starci
 
 go 1.26.5
 

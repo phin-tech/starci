@@ -3,7 +3,7 @@ package step
 import (
 	"testing"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 func TestPodKeyChangesWithWhatDecidesTheOutcome(t *testing.T) {

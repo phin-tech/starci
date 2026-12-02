@@ -5,7 +5,7 @@ import (
 	"path"
 	"strings"
 
-	"git.phin.tech/sam/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/plan"
 )
 
 // CircleCI renders a plan as a CircleCI configuration.

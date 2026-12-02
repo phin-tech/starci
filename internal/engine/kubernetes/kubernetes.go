@@ -42,9 +42,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/yaml"
 
-	"git.phin.tech/sam/starci/internal/engine"
-	"git.phin.tech/sam/starci/internal/plan"
-	"git.phin.tech/sam/starci/internal/tracing"
+	"github.com/phin-tech/starci/internal/engine"
+	"github.com/phin-tech/starci/internal/plan"
+	"github.com/phin-tech/starci/internal/tracing"
 )
 
 // runGVK is the StarciRun kind.
