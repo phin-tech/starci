@@ -157,3 +157,100 @@ func TestEveryBasicExampleCompilesForEvents(t *testing.T) {
 		}
 	}
 }
+
+func planEvents(t *testing.T, src string) *Events {
+	t.Helper()
+	e, err := PlanEvents("ci.star", []byte(src), "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+func stepsFor(e *Events) map[string]string {
+	got := map[string]string{}
+	for _, ev := range e.Events {
+		got[ev.Key] = strings.Join(ev.Steps, ",")
+	}
+	return got
+}
+
+func TestPlanningEventsListsNothingForTheEventsACompiledWorkflowDoesNotStartOn(t *testing.T) {
+	src := `
+def ci(ctx):
+    if ctx.event == "tag" or (ctx.event == "push" and ctx.ref != "main"):
+        return []
+    return [step("test", image = "alpine:3", run = "true")]
+`
+	got := stepsFor(planEvents(t, src))
+	want := map[string]string{"push_default": "test", "push_other": "", "tag": "", "pull_request": "test", "pull_request_fork": "test", "manual": "test"}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s plans %q, want %q", k, got[k], v)
+		}
+	}
+	// Both come from asking the script the same questions, so the workflow
+	// starts on exactly the events that plan something.
+	wants(t, compileEvents(t, src), "on:\n  push:\n    branches: [\"main\"]\n  pull_request:\n  workflow_dispatch:\n")
+}
+
+func TestPlanningEventsNamesEachScheduleAndStepsForOnlySomeEvents(t *testing.T) {
+	e := planEvents(t, `
+schedule("nightly", cron = "0 3 * * *")
+
+def ci(ctx):
+    steps = [step("test", image = "alpine:3", run = "true")]
+    if ctx.event == "tag":
+        steps.append(step("publish", image = "alpine:3", run = "true", needs = ["test"]))
+    if ctx.event == "schedule":
+        steps = [step("audit", image = "alpine:3", run = "true")]
+    return steps
+`)
+	got := stepsFor(e)
+	if got["tag"] != "test,publish" || got["schedule:nightly"] != "audit" || got["push_other"] != "test" {
+		t.Errorf("got %v", got)
+	}
+	if keys := len(e.Events); keys != 7 {
+		t.Errorf("asked about %d kinds of event, want the five fixed ones, one schedule and a manual run", keys)
+	}
+	if len(e.Problems) != 0 || len(e.Notes) != 0 {
+		t.Errorf("a script deciding only by the kind of event got notes %q and problems %q", e.Notes, e.Problems)
+	}
+}
+
+func TestPlanningEventsSaysWhatCompilingWouldRefuseInsteadOfFailing(t *testing.T) {
+	e := planEvents(t, `
+def ci(ctx):
+    if ctx.event == "tag":
+        return [step("test", image = "alpine:3", run = "make release")]
+    return [step("test", image = "alpine:3", run = "make")]
+`)
+	if len(e.Problems) != 1 || !strings.Contains(e.Problems[0], `"test" is not the same for a tag as for a push to main`) {
+		t.Errorf("problems: %q", e.Problems)
+	}
+	if got := stepsFor(e)["tag"]; got != "test" {
+		t.Errorf("the tag's plan was left out: %q", got)
+	}
+
+	e = planEvents(t, "def ci(ctx):\n    return []\n")
+	if len(e.Problems) != 1 || !strings.Contains(e.Problems[0], "nothing to compile") {
+		t.Errorf("a script that plans nothing at all: %q", e.Problems)
+	}
+	for _, ev := range e.Events {
+		if ev.Steps == nil {
+			t.Errorf("%s has no list of steps, which JSON would say as null", ev.Key)
+		}
+	}
+}
+
+func TestPlanningEventsKeepsTheNotesACompiledHeaderWouldHave(t *testing.T) {
+	e := planEvents(t, `
+def ci(ctx):
+    if ctx.changed_files:
+        return [step("test", image = "alpine:3", run = "true")]
+    return [step("all", image = "alpine:3", run = "true")]
+`)
+	if len(e.Notes) != 1 || !strings.Contains(e.Notes[0], "which files a commit changed") {
+		t.Errorf("notes: %q", e.Notes)
+	}
+}

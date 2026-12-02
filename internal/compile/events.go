@@ -106,37 +106,77 @@ type union struct {
 	read map[string]bool
 }
 
-// eventUnion asks a basic script what it plans for each kind of event, and
-// merges the answers.
-func eventUnion(filename string, src []byte, o Options) (*union, error) {
+// asked is a basic script's plan for each kind of event, in the order probes
+// gives them, and the fields of ctx it read for any of them.
+type asked struct {
+	all       []probe
+	schedules []plan.Schedule
+	plans     []*plan.Plan
+	read      map[string]bool
+}
+
+// askEach asks a basic script what it plans for each kind of event. Compiling
+// and `starci plan --events` both start here, so the events one lists are the
+// events the other writes a workflow for.
+func askEach(filename string, src []byte, defaultBranch string) (*asked, error) {
 	schedules, err := plan.Schedules(filename, src)
 	if err != nil {
 		return nil, err
 	}
-	all := probes(o.DefaultBranch, schedules)
-
-	steps := map[string]plan.Step{}
-	seenIn := map[string][]int{}
-	var order []string
-	read := map[string]bool{}
-	active := make([]bool, len(all))
-
-	for i, pr := range all {
+	a := &asked{all: probes(defaultBranch, schedules), schedules: schedules, read: map[string]bool{}}
+	for _, pr := range a.all {
 		p, fields, err := plan.EvalTracked(filename, src, pr.ctx)
 		if err != nil {
 			return nil, fmt.Errorf("for %s: %w", pr.name, err)
 		}
 		for _, f := range fields {
-			read[f] = true
+			a.read[f] = true
 		}
+		a.plans = append(a.plans, p)
+	}
+	return a, nil
+}
+
+// key names the probe at i the same way in every release, for a program that
+// compares one script's answers with another's: push_default, push_other,
+// tag, pull_request, pull_request_fork, schedule:<name> and manual.
+func (a *asked) key(i int) string {
+	switch {
+	case i == len(a.all)-1:
+		return "manual"
+	case i >= firstSchedule:
+		return "schedule:" + a.schedules[i-firstSchedule].Name
+	}
+	return [...]string{"push_default", "push_other", "tag", "pull_request", "pull_request_fork"}[i]
+}
+
+// sameStep says whether two events' versions of a step can be one job. What a
+// step needs may differ from event to event; nothing else about it may.
+func sameStep(a, b plan.Step) bool {
+	a.Needs, b.Needs = nil, nil
+	return reflect.DeepEqual(a, b)
+}
+
+// eventUnion asks a basic script what it plans for each kind of event, and
+// merges the answers.
+func eventUnion(filename string, src []byte, o Options) (*union, error) {
+	a, err := askEach(filename, src, o.DefaultBranch)
+	if err != nil {
+		return nil, err
+	}
+	all := a.all
+
+	steps := map[string]plan.Step{}
+	seenIn := map[string][]int{}
+	var order []string
+	active := make([]bool, len(all))
+
+	for i, pr := range all {
+		p := a.plans[i]
 		active[i] = len(p.Steps) > 0
 		for _, s := range p.Steps {
 			if earlier, ok := steps[s.Name]; ok {
-				// One job cannot be two things. What a step needs may differ
-				// from event to event; nothing else about it may.
-				a, b := earlier, s
-				a.Needs, b.Needs = nil, nil
-				if !reflect.DeepEqual(a, b) {
+				if !sameStep(earlier, s) {
 					return nil, fmt.Errorf("step %q is not the same for %s as for %s; give the two different names", s.Name, pr.name, all[seenIn[s.Name][0]].name)
 				}
 				merged := earlier
@@ -156,7 +196,7 @@ func eventUnion(filename string, src []byte, o Options) (*union, error) {
 	if len(order) == 0 {
 		return nil, fmt.Errorf("%s plans no steps for any kind of event; there is nothing to compile", filename)
 	}
-	u := &union{all: all, schedules: schedules, seenIn: seenIn, active: active, read: read}
+	u := &union{all: all, schedules: a.schedules, seenIn: seenIn, active: active, read: a.read}
 	for _, a := range active {
 		if a {
 			u.nActive++
@@ -166,6 +206,64 @@ func eventUnion(filename string, src []byte, o Options) (*union, error) {
 		u.steps = append(u.steps, steps[name])
 	}
 	return u, nil
+}
+
+// EventPlan is what a script plans for one kind of event.
+type EventPlan struct {
+	// Key names the kind of event for a program: push_default, push_other,
+	// tag, pull_request, pull_request_fork, schedule:<name> or manual.
+	Key string `json:"key"`
+	// Event says it for a person: "a push to main", "a tag".
+	Event string `json:"event"`
+	// Steps are the names of the steps planned, in the script's order; empty
+	// when it plans nothing, and a compiled workflow does not run.
+	Steps []string `json:"steps"`
+}
+
+// Events is a script asked about every kind of event a compiled workflow can
+// start on.
+type Events struct {
+	Events []EventPlan `json:"events"`
+	// Notes say what a compiled workflow could not carry over of what the
+	// script read, as its header does.
+	Notes []string `json:"notes,omitempty"`
+	// Problems are what would stop it compiling.
+	Problems []string `json:"problems,omitempty"`
+}
+
+// PlanEvents asks a basic script what it plans for each kind of event, as
+// compiling does, and says what came of each. Unlike compiling, it does not
+// stop at what compiling refuses: it says so in Problems, beside the answers.
+func PlanEvents(filename string, src []byte, defaultBranch string) (*Events, error) {
+	if defaultBranch == "" {
+		defaultBranch = "main"
+	}
+	a, err := askEach(filename, src, defaultBranch)
+	if err != nil {
+		return nil, err
+	}
+	e := &Events{}
+	first := map[string]int{}
+	firstStep := map[string]plan.Step{}
+	planned := false
+	for i, p := range a.plans {
+		ep := EventPlan{Key: a.key(i), Event: a.all[i].name, Steps: []string{}}
+		for _, s := range p.Steps {
+			ep.Steps = append(ep.Steps, s.Name)
+			planned = true
+			if j, ok := first[s.Name]; !ok {
+				first[s.Name], firstStep[s.Name] = i, s
+			} else if !sameStep(firstStep[s.Name], s) {
+				e.Problems = appendOnce(e.Problems, fmt.Sprintf("Step %q is not the same for %s as for %s, and one job cannot be both: give the two different names.", s.Name, a.all[i].name, a.all[j].name))
+			}
+		}
+		e.Events = append(e.Events, ep)
+	}
+	if !planned {
+		e.Problems = append(e.Problems, "The script plans no steps for any kind of event, so there is nothing to compile.")
+	}
+	e.Notes = (&union{read: a.read}).notes(defaultBranch)
+	return e, nil
 }
 
 // condition says when a step runs, as an expression in whichever language

@@ -47,6 +47,27 @@ Before writing anything, `compile` downloads the script's tools for `--arch`
 and checks them as `starci validate` does, so that a pin that no longer holds
 is found here and not in every job. `--offline` skips that.
 
+To see that before compiling, `starci plan --events` asks the script the same
+questions and says what each kind of event runs, and `nothing` for those the
+workflow will not start on:
+
+```sh
+$ starci plan --events
+a push to main              fmt, clippy, test
+a push to another branch    nothing
+a tag                       nothing
+a pull request              fmt, clippy, test
+a pull request from a fork  fmt, clippy, test
+a manual run                fmt, clippy, test
+```
+
+It also gives the notes the workflow's header would have, and says what would
+stop the script compiling rather than stopping there. `--format markdown` gives
+a table for a pull request's comment, and `--format json` gives each kind of
+event a key that stays the same between releases (`push_default`,
+`push_other`, `tag`, `pull_request`, `pull_request_fork`, `schedule:<name>`,
+`manual`), for comparing one version of a script with another.
+
 A compiled file is a copy of the script, and goes stale when the script is
 edited without it. `--check` writes nothing and fails unless the file is what
 would be written, which makes it a step worth running on every push:

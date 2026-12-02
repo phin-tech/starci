@@ -41,6 +41,7 @@ import (
 
 const usage = `usage:
   starci plan   [--file .ci.star] [--repo owner/name] [--sha SHA] [--ref REF] [--changed a,b,c]
+  starci plan   --events [--file .ci.star] [--default-branch main] [--format text|json|markdown]
   starci run    CHECKOUT [-v] [--engine local|kubernetes] [--slots N] [--bare[=false]] [--bare-image IMAGE] [--sha SHA] [--file FILE] [--clone-url URL]
   starci compile [--target github|circleci|argo|binary] [--init-image IMAGE --bare-image IMAGE --name NAME] [-o FILE|DIR --freeze --base STARCI] [--file .ci.star] [--runs-on NAME] [--arch amd64] [--offline] [--check FILE|DIR]
   starci validate [--file .ci.star] [--arch amd64,arm64]
@@ -119,7 +120,34 @@ func planCmd(args []string) error {
 	event := fs.String("event", "", "why the run starts: push (the default), tag, pull_request, schedule or manual")
 	tag := fs.String("tag", "", "the tag, for --event tag")
 	scheduleName := fs.String("schedule", "", "the schedule, for --event schedule")
+	events := fs.Bool("events", false, "ask about every kind of event a compiled workflow can start on, as compile does, and say what each plans")
+	defaultBranch := fs.String("default-branch", "main", "with --events, the repository's default branch")
+	format := fs.String("format", "text", "with --events, how to say it: text, json or markdown")
 	fs.Parse(args)
+
+	if *events {
+		// One event's details make no sense beside every kind of event.
+		var clash []string
+		fs.Visit(func(f *flag.Flag) {
+			switch f.Name {
+			case "repo", "sha", "ref", "changed", "event", "tag", "schedule":
+				clash = append(clash, "--"+f.Name)
+			}
+		})
+		if len(clash) > 0 {
+			return fmt.Errorf("--events asks about every kind of event, so it takes no %s", strings.Join(clash, " or "))
+		}
+		return planEvents(*file, *defaultBranch, *format, os.Stdout)
+	}
+	var given []string
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "default-branch" || f.Name == "format" {
+			given = append(given, "--"+f.Name)
+		}
+	})
+	if len(given) > 0 {
+		return fmt.Errorf("%s only goes with --events", strings.Join(given, " and "))
+	}
 
 	c := plan.Context{Repo: *repo, SHA: *sha, Ref: *ref}
 	if err := applyEvent(&c, *event, *tag, *scheduleName); err != nil {

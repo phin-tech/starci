@@ -43,6 +43,7 @@ Everything is one binary:
 | | |
 |---|---|
 | `starci plan` | Evaluate a basic script and print the plan as JSON. Runs nothing. |
+| `starci plan --events` | Ask a basic script about every kind of event a compiled workflow can start on, and say what each runs. |
 | `starci run` | Execute a commit on this machine, with Docker for steps in an image. |
 | `starci compile` | Write a basic script out for GitHub Actions, CircleCI or Argo, or as an executable. |
 | `starci validate` | Check that a script's inputs select files and that the tools it pins download as pinned. Runs nothing. |
